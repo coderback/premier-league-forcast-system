@@ -9244,3 +9244,28 @@ and decade.
 
 **Closed line:** "lower divisions as softer markets". They are not softer for a goals-and-shots
 model, and not softer for the market-informed one either.
+
+---
+
+## 2026-11-29 — LEDGER: four fixtures of round two were missed, and the freeze is now automatic
+
+The scheduled check reported round two "ready to freeze" at 17:14 on Friday 27 November: 10 fixtures
+over three dates, starting with Forest v Chelsea that evening. The report needed the owner to see it
+and hand it back, and nobody did before kickoff. **Four fixtures were played unfrozen; their
+forecasts do not exist in the ledger and never will:**
+
+| date | fixture |
+|---|---|
+| Fri 27 Nov | Nott'm Forest v Chelsea |
+| Sat 28 Nov | Ipswich v Aston Villa |
+| Sat 28 Nov | Leeds v Coventry |
+| Sat 28 Nov | Man United v Brentford |
+
+The other six (Sunday 29 November) were frozen at 01:12 and pushed before kickoff (e5138c7). They
+are the first live forecasts of `odds-ratings-ou`.
+
+**The fix.** The scheduled check now runs twice daily, every day, not on four weekdays. When the dry
+run shows an unfrozen round and the corpus check passes, it runs `pl live` itself: it freezes every
+date of the round and commits each file. **It never pushes.** The commit records the forecast, and
+the owner's `git push` makes its timestamp independently witnessed, so the report ends by asking for
+it. A round starting on a Friday evening is now frozen by the Friday 17:00 run at the latest.
