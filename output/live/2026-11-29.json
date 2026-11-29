@@ -1,0 +1,382 @@
+{
+  "barrier": "2026-11-29",
+  "frozen_at": "2026-11-29T01:12:28.184575+00:00",
+  "division": "E0",
+  "n_fixtures": 6,
+  "n_train_matches": 12814,
+  "n_excluded_same_day": 0,
+  "n_pending_before_barrier": 0,
+  "train_last_date": "2026-11-23",
+  "staleness_check": {
+    "checked": true,
+    "corpus_last_result": "2026-11-23",
+    "source_last_result": "2026-11-23",
+    "summary": "source has results through 2026-11-23, corpus through 2026-11-23 - current"
+  },
+  "arms": [
+    "dc+sot-form",
+    "odds-ratings-ou",
+    "dixon-coles",
+    "home-rate",
+    "uniform"
+  ],
+  "tracks": {
+    "dc+sot-form": "independent",
+    "odds-ratings-ou": "market-informed",
+    "dixon-coles": "independent",
+    "home-rate": "independent",
+    "uniform": "independent"
+  },
+  "arm_errors": {},
+  "acceptance_rule": "Accept a candidate change iff ALL FOUR:\n  (1) its paired-bootstrap RPS delta vs baseline on the TEST pool is favourable\n      (95% CI excludes 0, OR P(better) >= 0.95), AND\n  (2) its delta vs the Shin de-vigged FRIDAY market (odds.gate_benchmark, priced when the\n      model forecasts) on the odds-covered subset does not degrade (where the market covers\n      no match, this gate is NOT EVALUABLE, which is not a pass and not a failure). An arm\n      that reads the forecast match's own pre-close prices is gated against the CLOSING\n      market (odds.informed_gate_benchmark) instead, because its input cannot be its\n      yardstick. The closing market is reported for every arm, AND\n  (3) it survives Benjamini-Hochberg across its own pre-registered family of arms, at\n      backtest.fdr_alpha, on the Diebold-Mariano p-values, AND\n  (4) the SENSITIVITY span does not contradict it: P(better) there >= 0.5.\n      A single-span run therefore cannot accept anything.\nAn accepted variant earns a hyperparameter retune BEFORE production wiring.\nTWO TRACKS. An arm is INDEPENDENT (goals, shots, dates and other match facts only) or\nMARKET-INFORMED (it reads any bookmaker price). Production is always the best independent\narm. A market-informed arm must beat independent production under these same four gates, is\nalways reported under its track's name, and never becomes production.",
+  "fixtures": [
+    {
+      "date": "2026-11-29",
+      "home_team": "Arsenal",
+      "away_team": "Man City",
+      "forecasts": {
+        "dc+sot-form": [
+          0.4367947571456632,
+          0.2703175635188058,
+          0.2928876793355312
+        ],
+        "odds-ratings-ou": [
+          0.48337660599440035,
+          0.2491469492534639,
+          0.2674764447521357
+        ],
+        "dixon-coles": [
+          0.4023243067199152,
+          0.2720710932450715,
+          0.3256046000350133
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            2.0,
+            3.6,
+            3.7
+          ],
+          "probs": [
+            0.4822099622622555,
+            0.2626028347238809,
+            0.2551872030138635
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            1.97,
+            3.65,
+            3.55
+          ],
+          "probs": [
+            0.48416092236593933,
+            0.2541233127668748,
+            0.26171576486718584
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "home_team": "Brighton",
+      "away_team": "Newcastle",
+      "forecasts": {
+        "dc+sot-form": [
+          0.5497485993515866,
+          0.2329429487536862,
+          0.21730845189472708
+        ],
+        "odds-ratings-ou": [
+          0.5669233024293481,
+          0.21249279235208307,
+          0.22058390521856885
+        ],
+        "dixon-coles": [
+          0.4445864210633151,
+          0.25187609387801396,
+          0.30353748505867095
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            1.57,
+            4.5,
+            5.25
+          ],
+          "probs": [
+            0.616918703995879,
+            0.20720034946024807,
+            0.17588094654387282
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            1.56,
+            4.4,
+            5.15
+          ],
+          "probs": [
+            0.6158547969358532,
+            0.2083371154136588,
+            0.17580808765048805
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "home_team": "Crystal Palace",
+      "away_team": "Hull",
+      "forecasts": {
+        "dc+sot-form": [
+          0.4104993198851893,
+          0.2770543709542293,
+          0.31244630916058147
+        ],
+        "odds-ratings-ou": [
+          0.5287545807674158,
+          0.24041215854917616,
+          0.23083326068340806
+        ],
+        "dixon-coles": [
+          0.3897411589913986,
+          0.2765691188087489,
+          0.33368972219985243
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            1.9,
+            3.7,
+            3.9
+          ],
+          "probs": [
+            0.5063798425535194,
+            0.25364563511714194,
+            0.2399745223293387
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            1.87,
+            3.69,
+            3.85
+          ],
+          "probs": [
+            0.510065978287021,
+            0.2505026946572281,
+            0.23943132705575093
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "home_team": "Everton",
+      "away_team": "Liverpool",
+      "forecasts": {
+        "dc+sot-form": [
+          0.28522344804054645,
+          0.2776871975253093,
+          0.4370893544341441
+        ],
+        "odds-ratings-ou": [
+          0.27315192165682284,
+          0.23731163990334306,
+          0.4895364384398342
+        ],
+        "dixon-coles": [
+          0.21802579666091787,
+          0.2578364079714438,
+          0.524137795367638
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            4.5,
+            3.8,
+            1.75
+          ],
+          "probs": [
+            0.20510833301743608,
+            0.24543348008944352,
+            0.5494581868931204
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            4.33,
+            3.78,
+            1.76
+          ],
+          "probs": [
+            0.21165463380298835,
+            0.24469528614803887,
+            0.5436500800489729
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "home_team": "Fulham",
+      "away_team": "Bournemouth",
+      "forecasts": {
+        "dc+sot-form": [
+          0.35048580010085806,
+          0.271617241681709,
+          0.37789695821743313
+        ],
+        "odds-ratings-ou": [
+          0.35911205805228374,
+          0.24967273127900402,
+          0.39121521066871223
+        ],
+        "dixon-coles": [
+          0.3930416284848692,
+          0.2692747163732146,
+          0.33768365514191645
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            2.8,
+            3.3,
+            2.5
+          ],
+          "probs": [
+            0.3370250993908558,
+            0.2837223004578494,
+            0.37925260015129475
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            2.73,
+            3.42,
+            2.46
+          ],
+          "probs": [
+            0.3443789657243248,
+            0.27167575285077256,
+            0.3839452814249026
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "home_team": "Sunderland",
+      "away_team": "Tottenham",
+      "forecasts": {
+        "dc+sot-form": [
+          0.3241967629429753,
+          0.2891784390680166,
+          0.3866247979890082
+        ],
+        "odds-ratings-ou": [
+          0.31841374279998186,
+          0.25918866913692046,
+          0.42239758806309774
+        ],
+        "dixon-coles": [
+          0.3330009768112981,
+          0.28780795962728783,
+          0.3791910635614141
+        ],
+        "home-rate": [
+          0.45614171999375686,
+          0.25565787420009367,
+          0.28820040580614953
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            3.75,
+            3.5,
+            2.0
+          ],
+          "probs": [
+            0.25028975006127524,
+            0.2690829825894526,
+            0.480627267349272
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            3.62,
+            3.36,
+            2.04
+          ],
+          "probs": [
+            0.25612261292603833,
+            0.2771498583807704,
+            0.4667275286931913
+          ]
+        }
+      }
+    }
+  ]
+}
