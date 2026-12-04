@@ -9269,3 +9269,30 @@ run shows an unfrozen round and the corpus check passes, it runs `pl live` itsel
 date of the round and commits each file. **It never pushes.** The commit records the forecast, and
 the owner's `git push` makes its timestamp independently witnessed, so the report ends by asking for
 it. A round starting on a Friday evening is now frozen by the Friday 17:00 run at the latest.
+
+---
+
+## 2026-12-04 — LEDGER: the 1-3 December round was frozen on time but pushed late
+
+The scheduled check froze the midweek round by itself on 1 December and committed it. **Nobody pushed
+it until 4 December at 00:25**, after all ten fixtures were due to be played:
+
+| date | fixtures | frozen (UTC) | commit |
+|---|---|---|---|
+| Tue 1 Dec | 1 (Coventry v Ipswich) | 1 Dec 17:16:26 | 8f2190d |
+| Wed 2 Dec | 8 | 1 Dec 17:16:34 | 8b141c0 |
+| Thu 3 Dec | 1 (Tottenham v Fulham) | 1 Dec 17:16:42 | 67deb5d |
+
+**What that means for the record.** The freeze times and commit times come from the owner's own
+computer. Nothing independent shows that these ten forecasts existed before kickoff. The other 16
+(21-23 and 29 November) were pushed before their first kickoff and are witnessed. Each file's
+training data ends on 29 November, and the corpus check passed; both are also the project's own
+record. Coventry v Ipswich has the least room: it was frozen on match day, and no kickoff time is on
+record here to show the margin.
+
+**How to read the ledger.** The ten stay in and `pl live --score` still counts them; they are not
+marked in the files, and no file was edited. Anyone quoting the ledger as witnessed evidence should
+leave out 2026-12-01, 2026-12-02 and 2026-12-03, and report both versions if they differ.
+
+**Cause.** The automatic freeze removed the owner from the freeze but not from the push, which still
+needs someone to see the report before kickoff. The check still never pushes.
