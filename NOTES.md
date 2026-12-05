@@ -9296,3 +9296,23 @@ leave out 2026-12-01, 2026-12-02 and 2026-12-03, and report both versions if the
 
 **Cause.** The automatic freeze removed the owner from the freeze but not from the push, which still
 needs someone to see the report before kickoff. The check still never pushes.
+
+---
+
+## 2026-12-05 — LEDGER: the scheduled check now pushes its own freezes
+
+Two rounds in a week went up late. The 1-3 December round was pushed after kickoff (entry above), and
+the 5-6 December round, frozen at 20:35 on Friday, was pushed at 12:35 UTC on Saturday, with
+Saturday's matches already due. The step that failed both times was the owner seeing the report in
+time, so the owner decided the check should push.
+
+**How it pushes.** On every run, after the freeze step, it pushes `master` with a plain
+`git push origin master`, never forced, and only if all of these hold: the branch is `master`; after
+a fetch, `master` is strictly ahead of `origin/master`; and every file changed between them is a
+ledger file, `output/live/YYYY-MM-DD.json`. If anything else is waiting (a NOTES entry, code), it
+pushes nothing and asks the owner, because pushing someone else's commit is the owner's decision. A
+freeze left unpushed by one run is pushed by the next.
+
+**Witnessing.** The push still comes from the owner's account, so GitHub's receipt time is the
+evidence that a forecast existed before kickoff. Each round is witnessed up to about 12 hours after
+it is frozen, at the next run, and usually at the run that freezes it.
