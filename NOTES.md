@@ -9316,3 +9316,25 @@ freeze left unpushed by one run is pushed by the next.
 **Witnessing.** The push still comes from the owner's account, so GitHub's receipt time is the
 evidence that a forecast existed before kickoff. Each round is witnessed up to about 12 hours after
 it is frozen, at the next run, and usually at the run that freezes it.
+
+---
+
+## 2026-12-08 — LEDGER: one Saturday fixture kicked off before the late push
+
+The 5-6 December round was frozen at 20:35 UTC on Friday 4 December and pushed at 12:35 UTC on
+Saturday 5 December. Football-data's kickoff times (UK time, which is UTC in December):
+
+| kickoff | fixture | before the push? |
+|---|---|---|
+| Sat 12:30 | Chelsea v Liverpool | **yes, by five minutes** |
+| Sat 15:00 to 20:00 | the other six Saturday fixtures | no |
+| Sun 14:00, 16:30 | Everton v Fulham, Newcastle v Sunderland, Tottenham v Arsenal | no |
+
+**Chelsea v Liverpool (2026-12-05) is not independently witnessed**, the same as the ten 1-3 December
+fixtures. The other nine of the round are witnessed. The two 1-3 December fixtures with a recorded
+time, Coventry v Ipswich and Tottenham v Fulham, kicked off at 20:00 on their days: the freeze came
+before them, but it is still only on the owner's computer.
+
+**Witnessed ledger to date: 25 of 36 scored fixtures**, all except 2026-12-01, 2026-12-02,
+2026-12-03 and Chelsea v Liverpool. Production is 0.0185 RPS ahead of bet365's Friday line on all
+36, and about 0.024 ahead on the 25 witnessed, both within two standard errors of zero.
