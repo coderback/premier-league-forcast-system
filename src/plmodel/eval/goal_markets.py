@@ -95,10 +95,9 @@ def _grid_from_state(arm: str, state: dict, test: pd.DataFrame, train: pd.DataFr
     from plmodel.model.scoreline import clamp_rho_for_rates
 
     max_goals = cfg.model.max_goals
-    if state.get("odds_fits") and arm in ("odds-ratings", "odds-ratings-ou", "odds-ratings-ou-close"):
-        ratings = state["odds_fits"][-1]
-        lam, mu = ratings.rates(test["home_team"], test["away_team"])
-        return scoreline_matrix(lam, mu, np.zeros(len(test)), max_goals)
+    if state.get("odds_fits") and arm in ("odds-ratings", "odds-ratings-ou", "odds-ratings-ou-close",
+                                          "odds-ratings-ou-close-rho"):
+        return state["odds_fits"][-1].scoreline_grid(test, max_goals)
     # The latest fit the arm made: the Dixon-Coles family keeps it under "fit", and the dynamic and
     # per-parameter-decay arms append a wrapper to "fits" that exposes the same rates and rho.
     fit = (state.get("fits") or [None])[-1] or state.get("fit")

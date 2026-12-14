@@ -237,6 +237,29 @@ def market_rates(
     return rates
 
 
+def implied_rho(
+    frame: pd.DataFrame, families: tuple[str, ...], rates: np.ndarray, *, max_goals: int,
+    over_under_sources: tuple[tuple[str, str], ...] | None = None,
+) -> np.ndarray:
+    """(N,) the Dixon-Coles rho each row priced on BOTH markets implies; NaN elsewhere.
+
+    Rho moves ``2*rho*lam*mu*exp(-lam-mu)`` from home and away, in equal parts, into the draw, and
+    touches no cell above two goals. So it leaves P(home) - P(away) and P(over 2.5), the two
+    numbers the rates were inverted from, exactly as they were, and the draw price, the one number
+    the inversion ignored, pins it in closed form. ``rates`` must be :func:`market_rates` output for
+    the same rows with ``use_over_under``. Pre-registered 2026-12-14.
+    """
+    prices = price_table(frame, families)
+    over = over_under_prices(frame, over_under_sources)
+    both = ~np.isnan(prices).any(axis=1) & ~np.isnan(over) & np.isfinite(rates).all(axis=1)
+    out = np.full(len(frame), np.nan)
+    if both.any():
+        lam, mu = rates[both, 0], rates[both, 1]
+        independent_draw = three_way(lam, mu, max_goals)[:, 1]
+        out[both] = (prices[both, 1] - independent_draw) / (-2.0 * lam * mu * np.exp(-lam - mu))
+    return out
+
+
 # --- the ratings -------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -249,6 +272,9 @@ class OddsRatings:
     attack: np.ndarray
     defence: np.ndarray
     n_obs: int
+    # The draw correction. 0 forecasts independent Poisson, as every arm before
+    # `odds-ratings-ou-close-rho` did; that arm sets it from the prices' own draws.
+    rho: float = 0.0
 
     def rates(self, home: pd.Series, away: pd.Series) -> tuple[np.ndarray, np.ndarray]:
         idx = {t: i for i, t in enumerate(self.teams)}
@@ -262,9 +288,23 @@ class OddsRatings:
         mu = np.exp(self.intercept + a_a - d_h)
         return lam, mu
 
-    def predict_proba(self, rows: pd.DataFrame, max_goals: int) -> np.ndarray:
+    def scoreline_grid(self, rows: pd.DataFrame, max_goals: int) -> np.ndarray:
+        """(N, G+1, G+1) scorelines: independent Poisson at rho 0, Dixon-Coles otherwise, with
+        rho clamped per match exactly as production's is."""
+        from plmodel.model.dixon_coles import _RHO_CLAMP_MARGIN
+        from plmodel.model.scoreline import clamp_rho_for_rates, scoreline_matrix
+
         lam, mu = self.rates(rows["home_team"], rows["away_team"])
-        return three_way(lam, mu, max_goals)
+        rho, _ = clamp_rho_for_rates(lam, mu, self.rho, margin=_RHO_CLAMP_MARGIN)
+        return scoreline_matrix(lam, mu, rho, max_goals)
+
+    def predict_proba(self, rows: pd.DataFrame, max_goals: int) -> np.ndarray:
+        if self.rho == 0.0:
+            lam, mu = self.rates(rows["home_team"], rows["away_team"])
+            return three_way(lam, mu, max_goals)
+        from plmodel.model.scoreline import collapse_three_class
+
+        return collapse_three_class(self.scoreline_grid(rows, max_goals))
 
 
 def fit_odds_ratings(
@@ -275,12 +315,16 @@ def fit_odds_ratings(
     half_life_days: float,
     ridge: float,
     lookback_days: float,
+    rho_obs: np.ndarray | None = None,
 ) -> OddsRatings:
     """Weighted least squares of log implied rates on intercept, home advantage, attack, defence.
 
     ``history`` and ``rates`` are aligned; rows with NaN rates are unpriced and skipped. Only rows
     dated strictly before ``ref_date`` and within ``lookback_days`` of it enter, so a caller cannot
     leak the forecast date's own prices by passing too wide a frame.
+
+    ``rho_obs``, aligned with ``history`` (:func:`implied_rho`), sets the draw correction: its mean
+    over the same rows with the same decay weights, or 0 where no row in the window has one.
     """
     dates = pd.to_datetime(history["date"])
     ref = pd.Timestamp(ref_date)
@@ -295,7 +339,13 @@ def fit_odds_ratings(
     n, n_teams = int(use.sum()), len(teams)
     h = rows["home_team"].map(index).to_numpy()
     a = rows["away_team"].map(index).to_numpy()
-    weight = np.sqrt(np.exp(-np.log(2.0) * age[use] / half_life_days))
+    decay = np.exp(-np.log(2.0) * age[use] / half_life_days)
+    weight = np.sqrt(decay)
+    rho = 0.0
+    if rho_obs is not None:
+        seen = np.isfinite(rho_obs[use])
+        if seen.any():
+            rho = float(np.sum(decay[seen] * rho_obs[use][seen]) / np.sum(decay[seen]))
 
     # Columns: intercept, home advantage, attack[teams], defence[teams].
     design = np.zeros((2 * n, 2 + 2 * n_teams))
@@ -324,4 +374,5 @@ def fit_odds_ratings(
         attack=beta[2:2 + n_teams],
         defence=beta[2 + n_teams:],
         n_obs=n,
+        rho=rho,
     )

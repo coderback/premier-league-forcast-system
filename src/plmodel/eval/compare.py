@@ -790,7 +790,19 @@ def _odds_ratings_ou_close(ctx: ArmContext) -> np.ndarray:
     return _odds_ratings_arm(ctx, use_over_under=True, closing=True)
 
 
-def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = False) -> np.ndarray:
+@register("odds-ratings-ou-close-rho", track=TRACK_MARKET_INFORMED)
+def _odds_ratings_ou_close_rho(ctx: ArmContext) -> np.ndarray:
+    """`odds-ratings-ou-close` forecasting the market's own draw (market-informed).
+
+    Dixon-Coles' rho, set at each refit to the decay-weighted mean of the rho earlier matches'
+    draw prices imply. Rho leaves the two numbers the rates are inverted from unchanged, so every
+    rating is the incumbent's; only the draw it forecasts moves. Pre-registered 2026-12-14.
+    """
+    return _odds_ratings_arm(ctx, use_over_under=True, closing=True, draw=True)
+
+
+def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = False,
+                      draw: bool = False) -> np.ndarray:
     """Shared body of the odds-ratings arms.
 
     Prices are de-vigged and inverted once per walk, over the walk's whole frame, because doing it
@@ -798,7 +810,7 @@ def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = 
     prefix, and the fit itself refuses any row dated on or after the barrier. In the live path
     there is no walk frame and the training rows are used.
     """
-    from plmodel.model.odds_ratings import fit_odds_ratings, market_rates
+    from plmodel.model.odds_ratings import fit_odds_ratings, implied_rho, market_rates
 
     oc = ctx.cfg.odds_ratings
     if oc is None:
@@ -810,20 +822,28 @@ def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = 
         source = ctx.train                                  # live path: the training rows only
     cache = ctx.state.setdefault("odds_rates", {})
     key = (id(source), len(source), use_over_under, closing)
-    if key not in cache:
-        from plmodel.data.odds import OVER_UNDER_CLOSING_FIRST
+    families = oc.closing_families if closing else oc.families
+    from plmodel.data.odds import OVER_UNDER_CLOSING_FIRST
 
+    sources = OVER_UNDER_CLOSING_FIRST if closing else None
+    if key not in cache:
         cache[key] = market_rates(
-            source, oc.closing_families if closing else oc.families,
-            use_over_under=use_over_under,
+            source, families, use_over_under=use_over_under,
             max_goals=ctx.cfg.model.max_goals, tolerance=oc.inversion_tolerance,
-            max_iter=oc.inversion_max_iter,
-            over_under_sources=OVER_UNDER_CLOSING_FIRST if closing else None,
+            max_iter=oc.inversion_max_iter, over_under_sources=sources,
         )
     rates = cache[key][: len(ctx.train)]                    # the training prefix, nothing after it
+    rho_obs = None
+    if draw:
+        rho_key = ("rho", *key)
+        if rho_key not in cache:
+            cache[rho_key] = implied_rho(source, families, cache[key],
+                                         max_goals=ctx.cfg.model.max_goals,
+                                         over_under_sources=sources)
+        rho_obs = cache[rho_key][: len(ctx.train)]
     ratings = fit_odds_ratings(
         ctx.train, rates, ref_date=ctx.split.barrier, half_life_days=oc.half_life_days,
-        ridge=oc.ridge, lookback_days=oc.lookback_days,
+        ridge=oc.ridge, lookback_days=oc.lookback_days, rho_obs=rho_obs,
     )
     ctx.state.setdefault("odds_fits", []).append(ratings)
     return ratings.predict_proba(ctx.test, ctx.cfg.model.max_goals)

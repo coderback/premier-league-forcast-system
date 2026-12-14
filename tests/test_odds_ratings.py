@@ -261,3 +261,79 @@ def test_the_closing_arm_reads_the_close_and_never_a_later_price(cfg) -> None:
     poisoned.loc[last, ["AvgCH", "AvgCD", "AvgCA", "AvgC>2.5", "AvgC<2.5"]] = [1.05, 15.0, 30.0, 1.01, 20.0]
     dirty, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), poisoned, splits, cfg)
     np.testing.assert_array_equal(clean, dirty)
+
+
+# --- the market's own draw (`odds-ratings-ou-close-rho`) -----------------------------------------
+
+def _dc_prices(lam: np.ndarray, mu: np.ndarray, rho: float) -> pd.DataFrame:
+    """Vig-free bet365 1X2 and over/under prices from a Dixon-Coles grid at a known rho."""
+    from plmodel.model.scoreline import collapse_three_class, scoreline_matrix, totals_probability
+
+    grid = scoreline_matrix(lam, mu, np.full(len(lam), rho), MAX_GOALS)
+    p = collapse_three_class(grid)
+    over = totals_probability(grid, 2.5)[0]
+    return pd.DataFrame({"B365H": 1 / p[:, 0], "B365D": 1 / p[:, 1], "B365A": 1 / p[:, 2],
+                         "B365>2.5": 1 / over, "B365<2.5": 1 / (1 - over)})
+
+
+def test_the_draw_price_pins_rho_and_leaves_the_rates_alone() -> None:
+    """Rho moves equal mass from home and away into the draw and touches no cell above two goals,
+    so prices made at a known rho invert to the same rates as at rho 0, and the draw gives rho back."""
+    from plmodel.model.odds_ratings import implied_rho, market_rates
+
+    rng = np.random.default_rng(13)
+    lam, mu = rng.uniform(0.6, 2.6, 200), rng.uniform(0.4, 2.0, 200)
+    frame = _dc_prices(lam, mu, -0.08)
+    kw = dict(max_goals=MAX_GOALS, tolerance=1e-12, max_iter=100)
+    rates = market_rates(frame, ("bet365",), use_over_under=True, **kw)
+    np.testing.assert_allclose(rates[:, 0], lam, rtol=1e-6)
+    np.testing.assert_allclose(rates[:, 1], mu, rtol=1e-6)
+    np.testing.assert_allclose(implied_rho(frame, ("bet365",), rates, max_goals=MAX_GOALS), -0.08,
+                               atol=1e-6)
+    one_market = frame.drop(columns=["B365>2.5", "B365<2.5"])
+    assert np.isnan(implied_rho(one_market, ("bet365",), rates, max_goals=MAX_GOALS)).all()
+
+
+def test_the_fit_takes_the_decay_weighted_mean_rho() -> None:
+    history, _ = _league()
+    rates = history[["lam", "mu"]].to_numpy()
+    rho_obs = np.where(np.arange(len(history)) % 2 == 0, -0.1, np.nan)
+    kw = dict(ref_date=history["date"].max() + pd.Timedelta(days=1), half_life_days=30.0,
+              ridge=0.05, lookback_days=1500.0)
+    assert fit_odds_ratings(history, rates, rho_obs=rho_obs, **kw).rho == pytest.approx(-0.1)
+    assert fit_odds_ratings(history, rates, **kw).rho == 0.0
+    plain = fit_odds_ratings(history, rates, **kw)
+    with_rho = fit_odds_ratings(history, rates, rho_obs=rho_obs, **kw)
+    np.testing.assert_array_equal(plain.attack, with_rho.attack)       # ratings untouched
+
+
+def test_without_two_market_prices_the_draw_arm_is_the_incumbent(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, arm_track, run_arm
+
+    matches = _priced_league(with_close=False).drop(columns=["B365>2.5", "B365<2.5"])
+    splits = walk_forward(matches, min_train_matches=4)
+    incumbent, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), matches, splits, cfg)
+    draw, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-rho"), matches, splits, cfg)
+    np.testing.assert_array_equal(incumbent, draw)
+    track = arm_track("odds-ratings-ou-close-rho")
+    assert track.track == "market-informed" and track.reads_match_prices is False
+
+
+def test_the_draw_arm_moves_only_the_draw_and_never_reads_a_later_price(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, run_arm
+
+    matches = _priced_league(with_close=True)
+    splits = walk_forward(matches, min_train_matches=4)
+    incumbent, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), matches, splits, cfg)
+    clean, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-rho"), matches, splits, cfg)
+    assert (clean[:, 1] > incumbent[:, 1]).all()                        # the market's draw is higher
+    np.testing.assert_allclose(clean[:, 0] - clean[:, 2], incumbent[:, 0] - incumbent[:, 2],
+                               atol=1e-9)                               # supremacy untouched
+
+    poisoned = matches.copy()
+    last = poisoned["date"] == poisoned["date"].max()
+    poisoned.loc[last, ["AvgCH", "AvgCD", "AvgCA"]] = [1.05, 3.0, 30.0]
+    dirty, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-rho"), poisoned, splits, cfg)
+    np.testing.assert_array_equal(clean, dirty)
