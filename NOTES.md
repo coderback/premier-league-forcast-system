@@ -9909,3 +9909,69 @@ script lives in `docs/plans/2026-12-14-odds-ratings-ou-close/`.
 - **Gap to bet365's Friday line:** +0.0018 → about +0.0015.
 - **Over/under:** level or slightly better.
 - **Sensitivity decade:** a delta near zero, since only four of its ten seasons differ.
+
+---
+
+## 2026-12-14 — RESULT: `odds-ratings-ou-close` passes every registered condition and is accepted as the market-informed track's model; wiring waits for the owner
+
+Run as pre-registered (0a64fad), against code committed before the run (e0ec1ec). Reports:
+- `output/gate_ouc_{sens,test}.json`;
+- `docs/plans/2026-12-14-odds-ratings-ou-close/versus_incumbent.json` (git-ignored).
+
+One process note: the first attempt ran the versus-incumbent script beside the two gate walks.
+That process died with no output and exit 1. Run alone, unchanged, it completed. The cause was not
+investigated and is not recorded as known.
+
+### Condition 1: all four gates against production — PASS
+
+| | test decade | sensitivity decade |
+|---|---|---|
+| RPS, production → arm | 0.1981 → **0.1954** (incumbent 0.1958) | 0.1952 → 0.1943 (incumbent 0.1945) |
+| gate 1 | **pass**: −0.00271 [−0.00423, −0.00120]. By season [−0.00431, −0.00102]; 8/10 seasons | P(better) 0.901 (incumbent 0.830), 7/10 seasons |
+| gate 2: gap to bet365 Friday | **+0.00143** (incumbent +0.0018, production +0.0041) | +0.00098 (incumbent +0.0012) |
+| gate 3 | pass (family of 1), BH p 0.0004 | |
+| gate 4 | pass, sensitivity P 0.901 | |
+
+### Condition 2: better on home/draw/away than `odds-ratings-ou` — PASS
+
+| | RPS delta | by-match 95% CI | P(better) | by season | seasons favouring |
+|---|---|---|---|---|---|
+| test decade | **−0.00039** | [−0.00078, +0.00001] | **0.973** ≥ 0.95 | [−0.00075, −0.00003] | 7/10 |
+| sensitivity decade | −0.00025 | [−0.00049, −0.00001] | 0.980 ≥ 0.5 | [−0.00056, +0.00002] | 3 |
+
+- **The test decade passes on P(better), not on the interval.** The by-match interval touches zero
+  at +0.00001. The season-clustered interval, quoted as the rule requires, excludes zero.
+- **Sensitivity decade:** only 2012-13 on differ from the incumbent; earlier seasons are identical
+  by construction. The 3 seasons favouring the arm are out of those four.
+
+### Condition 3: no harm on over/under against `odds-ratings-ou` — PASS
+
+| | over-2.5 Brier delta | bar |
+|---|---|---|
+| test decade | −0.00005, P(better) 0.58 | ≤ +0.0002: pass |
+| sensitivity decade | +0.00003, P(better) 0.35 | ≤ +0.0002: pass |
+
+### Prediction scoring
+
+| prediction | outcome |
+|---|---|
+| −0.0003 vs incumbent on the test decade, range −0.0001 to −0.0006 | **right:** −0.00039 |
+| ~55% that it clears P ≥ 0.95 | cleared, at 0.973 |
+| gap to Friday about +0.0015 | **right:** +0.00143 |
+| over/under level or slightly better | **right:** −0.00005 and +0.00003 |
+| sensitivity delta near zero | **wrong in size:** −0.00025 at P 0.980, about two-thirds of the test effect from four differing seasons |
+
+### What it means
+
+- **`odds-ratings-ou-close` is the market-informed track's best model.** Production stays
+  `dc+sot-form` by the two-track rule. `odds-ratings-ou` stays registered, so earlier numbers keep
+  their meaning.
+- **The gap to the Friday line falls by about a fifth** (+0.0018 → +0.0014 on the test decade). The
+  closing prices of earlier matches carry strength information the Friday prices lacked.
+- **Not done, as pre-registered: wiring into `pl live`.** The acceptance rule requires a retune
+  before wiring, and the tuning span has no closing prices. The owner chooses between:
+  - wiring with the inherited settings (30 days, ridge 0.05) and recording that the retune could
+    not be run on the tuning span;
+  - naming a window for the retune.
+- **Live data:** the closing average already prices all of 2026-27, so the live arm would read the
+  close for every earlier match this season.
