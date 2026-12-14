@@ -9680,3 +9680,31 @@ with gate 2 unevaluated: `dixon-coles` against `home-rate` in `output/backtest.j
 and `output/backtest_sensitivity.json` (2026-08-17). Both come from the harness before the four-gate
 rule, carry only gates 1 and 2, and record the baseline, not an adoption. No four-gate verdict was
 ever accepted this way. `pl backtest` today never supplies gate 4, so it accepts nothing either way.
+
+---
+
+## 2026-12-14 — CORRECTIONS from a review of today's fixes, and the audit item that went unlogged
+
+A review of today's commits found two errors in this ledger and three small faults in the code.
+
+**Correction 1, to the gate-2 entry of earlier today.** It said "the test span is always priced from
+2019-20". The 2019-20 start belongs to `avg_closing`. That is the benchmark only for an arm that
+reads the match's own prices. The gate benchmark for every other arm is bet365's Friday line, which
+prices both evaluation spans in full. `gate_verdicts`' docstring carried the same error and is
+corrected.
+
+**Correction 2, an omission from the defects entry.** That entry listed the audit items checked and
+not acted on, and left one out: **the season simulator holds Day-0 `sot_form` for every remaining
+fixture.**
+- `simulate_season` calls `match_rates(remaining, history)` once. Each club's trailing 20-match
+  form at the barrier therefore applies, at full strength, to its matches months later.
+- Against a club with no form window, the blank rule zeroes the term for all of those matches.
+- True by construction, never measured. It is pre-registered below.
+
+**Code, fixed with tests:**
+- `_ratings_evidence` built the last-priced dates from the raw `date` column. It now carries the
+  parsed dates. A string-dated frame used to fail in `cold_start_bar` and now gives the same notes.
+- The not-evaluable gate-2 reason names its benchmark, for example "bet365 priced no match in this
+  pool".
+- The "median of 0.8" in the opening-weekend notes is the summer break decaying every club alike at
+  a 30-day half-life. It is left as it is.
