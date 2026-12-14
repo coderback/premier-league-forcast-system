@@ -126,6 +126,13 @@ OVER_UNDER_PRECLOSE: tuple[tuple[str, str], ...] = (
     ("B365>2.5", "B365<2.5"), ("GB>2.5", "GB<2.5"), ("BbAv>2.5", "BbAv<2.5"),
     ("Avg>2.5", "Avg<2.5"),
 )
+# The over/under 2.5 prices `odds-ratings-ou-close` reads from EARLIER matches: the closing average,
+# Pinnacle's close and bet365's close (all 2019/20 on; Pinnacle's feed stops 2026-01-08), then the
+# pre-close order above wherever no close exists. Pre-registered 2026-12-14 (NOTES.md).
+OVER_UNDER_CLOSING_FIRST: tuple[tuple[str, str], ...] = (
+    ("AvgC>2.5", "AvgC<2.5"), ("PC>2.5", "PC<2.5"), ("B365C>2.5", "B365C<2.5"),
+    *OVER_UNDER_PRECLOSE,
+)
 #   Asian handicap: (home handicap line, home price, away price)
 HANDICAP_FAMILIES: dict[str, tuple[tuple[str, ...], ...]] = {
     "friday_average": (("BbAHh", "BbAvAHH", "BbAvAHA"), ("AHh", "AvgAHH", "AvgAHA")),

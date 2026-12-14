@@ -731,6 +731,13 @@ odds_ratings:
   # Price families, in order of preference per match: bet365 pre-close (2002/03 on), then William
   # Hill pre-close (2000/01 on) where bet365 is absent. Both are pre-close single books.
   families: [bet365, william_hill]
+  # The order `odds-ratings-ou-close` reads earlier matches' home/draw/away prices in: the closing
+  # average (2019/20 on), Pinnacle's close (2012/13 to 2026-01-08), then the two pre-close books
+  # above. A played match's closing price was set before it kicked off, so it is as leak-free as its
+  # Friday price and sharper. Pre-registered 2026-12-14 (NOTES.md); fixed, not searched. Its
+  # over/under order is a property of the source columns and lives beside the pre-close one in
+  # data/odds.py.
+  closing_families: [avg_closing, pinnacle_closing, bet365, william_hill]
   # SELECTED on the tuning span (2002-03..2005-06) from {15, 30, 60}, a grid fixed in advance:
   # RPS 0.19932 / 0.19859 / 0.19875. Interior. See NOTES.md, 2026-11-18.
   half_life_days: 30

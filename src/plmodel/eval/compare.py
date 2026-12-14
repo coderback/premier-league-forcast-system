@@ -778,7 +778,19 @@ def _odds_ratings_ou(ctx: ArmContext) -> np.ndarray:
     return _odds_ratings_arm(ctx, use_over_under=True)
 
 
-def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool) -> np.ndarray:
+@register("odds-ratings-ou-close", track=TRACK_MARKET_INFORMED)
+def _odds_ratings_ou_close(ctx: ArmContext) -> np.ndarray:
+    """`odds-ratings-ou` fed earlier matches' CLOSING prices where they exist (market-informed).
+
+    A played match's close was set before it kicked off, so it is as leak-free as its Friday price
+    and has absorbed the team news and late money the Friday price had not. Closing first, then the
+    incumbent's pre-close sources, per row, for both markets. The forecast match's own price is
+    still never read, so gate 2 is the Friday line. Pre-registered 2026-12-14.
+    """
+    return _odds_ratings_arm(ctx, use_over_under=True, closing=True)
+
+
+def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = False) -> np.ndarray:
     """Shared body of the odds-ratings arms.
 
     Prices are de-vigged and inverted once per walk, over the walk's whole frame, because doing it
@@ -797,12 +809,16 @@ def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool) -> np.ndarray:
     ):
         source = ctx.train                                  # live path: the training rows only
     cache = ctx.state.setdefault("odds_rates", {})
-    key = (id(source), len(source), use_over_under)
+    key = (id(source), len(source), use_over_under, closing)
     if key not in cache:
+        from plmodel.data.odds import OVER_UNDER_CLOSING_FIRST
+
         cache[key] = market_rates(
-            source, oc.families, use_over_under=use_over_under,
+            source, oc.closing_families if closing else oc.families,
+            use_over_under=use_over_under,
             max_goals=ctx.cfg.model.max_goals, tolerance=oc.inversion_tolerance,
             max_iter=oc.inversion_max_iter,
+            over_under_sources=OVER_UNDER_CLOSING_FIRST if closing else None,
         )
     rates = cache[key][: len(ctx.train)]                    # the training prefix, nothing after it
     ratings = fit_odds_ratings(

@@ -189,3 +189,75 @@ def test_the_over_under_arm_never_reads_a_later_price_in_a_walk(cfg) -> None:
     np.testing.assert_array_equal(clean, dirty)
     assert arm_track("odds-ratings-ou").track == "market-informed"
     assert arm_track("odds-ratings-ou").reads_match_prices is False
+
+
+# --- earlier matches' closing prices (`odds-ratings-ou-close`) -----------------------------------
+
+def test_the_closing_order_prefers_a_close_and_falls_back_to_the_friday_book(cfg) -> None:
+    from plmodel.data.odds import OVER_UNDER_CLOSING_FIRST
+    from plmodel.model.odds_ratings import over_under_prices
+
+    frame = pd.DataFrame({
+        "AvgCH": [5.0, np.nan], "AvgCD": [3.6, np.nan], "AvgCA": [1.7, np.nan],
+        "B365H": [2.0, 2.0], "B365D": [3.4, 3.4], "B365A": [3.8, 3.8],
+        "AvgC>2.5": [2.40, np.nan], "AvgC<2.5": [1.60, np.nan],
+        "B365>2.5": [1.60, 1.60], "B365<2.5": [2.40, 2.40],
+    })
+    prices = price_table(frame, cfg.odds_ratings.closing_families)
+    assert prices[0, 2] > prices[0, 0]              # the close's away favourite, not bet365's home one
+    assert prices[1, 0] > prices[1, 2]              # bet365 where there is no close
+    over = over_under_prices(frame, OVER_UNDER_CLOSING_FIRST)
+    assert over[0] < 0.5 < over[1]                  # the closing under, then bet365's over
+    assert over_under_prices(frame)[0] > 0.5        # the pre-close default never reads the close
+
+
+def _priced_league(*, with_close: bool) -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    clubs = ["Arsenal", "Chelsea", "Everton", "Fulham"]
+    rows = []
+    for d in range(16):
+        day = pd.Timestamp("2024-08-01") + pd.Timedelta(days=7 * d)
+        for k in range(2):
+            h, a = clubs[(d + 2 * k) % 4], clubs[(d + 2 * k + 1) % 4]
+            row = {"date": day, "season": "2024-25", "division": "E0", "home_team": h,
+                   "away_team": a, "result": rng.choice(["H", "D", "A"]),
+                   "home_goals": 1.0, "away_goals": 1.0,
+                   "B365H": rng.uniform(1.6, 3.5), "B365D": 3.4, "B365A": rng.uniform(2.0, 5.0),
+                   "B365>2.5": rng.uniform(1.6, 2.2), "B365<2.5": rng.uniform(1.6, 2.2)}
+            if with_close:
+                row.update({"AvgCH": rng.uniform(1.6, 3.5), "AvgCD": 3.5,
+                            "AvgCA": rng.uniform(2.0, 5.0),
+                            "AvgC>2.5": rng.uniform(1.6, 2.2), "AvgC<2.5": rng.uniform(1.6, 2.2)})
+            rows.append(row)
+    return pd.DataFrame(rows).sort_values("date", kind="stable").reset_index(drop=True)
+
+
+def test_without_closing_prices_the_closing_arm_is_the_incumbent(cfg) -> None:
+    """Before 2012-13 no close exists, so the arm must reduce to `odds-ratings-ou` exactly."""
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, arm_track, run_arm
+
+    matches = _priced_league(with_close=False)
+    splits = walk_forward(matches, min_train_matches=4)
+    incumbent, _ = run_arm(ArmSpec.parse("odds-ratings-ou"), matches, splits, cfg)
+    closing, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), matches, splits, cfg)
+    np.testing.assert_array_equal(incumbent, closing)
+    track = arm_track("odds-ratings-ou-close")
+    assert track.track == "market-informed" and track.reads_match_prices is False
+
+
+def test_the_closing_arm_reads_the_close_and_never_a_later_price(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, run_arm
+
+    matches = _priced_league(with_close=True)
+    splits = walk_forward(matches, min_train_matches=4)
+    clean, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), matches, splits, cfg)
+    incumbent, _ = run_arm(ArmSpec.parse("odds-ratings-ou"), matches, splits, cfg)
+    assert np.abs(clean - incumbent).max() > 1e-6            # the close is actually read
+
+    poisoned = matches.copy()
+    last = poisoned["date"] == poisoned["date"].max()
+    poisoned.loc[last, ["AvgCH", "AvgCD", "AvgCA", "AvgC>2.5", "AvgC<2.5"]] = [1.05, 15.0, 30.0, 1.01, 20.0]
+    dirty, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close"), poisoned, splits, cfg)
+    np.testing.assert_array_equal(clean, dirty)

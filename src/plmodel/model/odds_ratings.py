@@ -35,7 +35,10 @@ class OddsRatingsError(ValueError):
 # --- prices ------------------------------------------------------------------------------------
 
 def price_table(frame: pd.DataFrame, families: tuple[str, ...]) -> np.ndarray:
-    """(N, 3) de-vigged pre-close probabilities, the first family that priced each row winning.
+    """(N, 3) de-vigged probabilities, the first family that priced each row winning.
+
+    Pre-close for `odds-ratings` and `odds-ratings-ou`; closing first for `odds-ratings-ou-close`.
+    The order is the caller's, from config.
 
     NaN on rows no family priced. Shin de-vig, the project's primary method, family by family.
     """
@@ -138,13 +141,15 @@ def implied_rates(
 
 # --- the two-market inversion (`odds-ratings-ou`) ----------------------------------------------
 
-def over_under_prices(frame: pd.DataFrame) -> np.ndarray:
-    """(N,) proportionally de-vigged P(over 2.5) from the first pre-close source that priced each
-    row; NaN where none did."""
+def over_under_prices(
+    frame: pd.DataFrame, sources: tuple[tuple[str, str], ...] | None = None
+) -> np.ndarray:
+    """(N,) proportionally de-vigged P(over 2.5) from the first source that priced each row; NaN
+    where none did. ``sources`` defaults to the pre-close order."""
     from plmodel.data.odds import OVER_UNDER_PRECLOSE
 
     out = np.full(len(frame), np.nan)
-    for over, under in OVER_UNDER_PRECLOSE:
+    for over, under in (OVER_UNDER_PRECLOSE if sources is None else sources):
         if over not in frame.columns or under not in frame.columns:
             continue
         odds = frame[[over, under]].to_numpy(dtype=float)
@@ -206,7 +211,7 @@ def two_market_rates(
 
 def market_rates(
     frame: pd.DataFrame, families: tuple[str, ...], *, use_over_under: bool, max_goals: int,
-    tolerance: float, max_iter: int,
+    tolerance: float, max_iter: int, over_under_sources: tuple[tuple[str, str], ...] | None = None,
 ) -> np.ndarray:
     """(N, 2) implied rates for every priced row of ``frame``; NaN where unpriced.
 
@@ -218,7 +223,7 @@ def market_rates(
     has_1x2 = ~np.isnan(prices).any(axis=1)
     both = np.zeros(len(frame), dtype=bool)
     if use_over_under:
-        over = over_under_prices(frame)
+        over = over_under_prices(frame, over_under_sources)
         both = has_1x2 & ~np.isnan(over)
         if both.any():
             rates[both] = two_market_rates(
