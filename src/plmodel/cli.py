@@ -776,10 +776,11 @@ def cmd_simulate(args: argparse.Namespace) -> int:
         uncertainty=args.uncertainty,
         n_replicates=args.replicates or cfg.season.n_replicates,
     )
+    # Deductions stay out of the forecast, as in validation. The config records each one as an
+    # end-of-season figure with no date, so nothing here can say whether the barrier came after it.
     forecast = simulate_season(
         fit, played, remaining, spec=spec, seed=cfg.seed, season=season, barrier=barrier,
         history=matches[matches["date"] < barrier],
-        deductions=cfg.season.points_deductions.get(season, {}),
     )
     _print_simulation(forecast, cfg)
 

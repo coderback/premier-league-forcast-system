@@ -83,6 +83,31 @@ def test_a_deduction_reaches_the_actual_table_only() -> None:
     assert docked.loc["B", "points"] == plain.loc["B", "points"]
 
 
+
+def test_run_span_keeps_deductions_out_of_every_forecast(cfg, monkeypatch) -> None:
+    """A deduction docks the actual table and never the simulated one.
+
+    Season validation used to hand the season's deductions to the simulator at every barrier, so a
+    Week 0 forecast started from a table docked months before any deduction was imposed.
+    """
+    seen: list[object] = []
+
+    class _Stop(Exception):
+        pass
+
+    def _record(*args, **kwargs):
+        seen.append(kwargs.get("deductions"))
+        raise _Stop
+
+    monkeypatch.setattr(validate, "simulate_season", _record)
+    with pytest.raises(_Stop):
+        validate.run_span(
+            _season(6), cfg, seasons=("2020-21",), specs={"a": cfg.season.spec(n_replicates=10)},
+            weeks=(0,), fixtures_per_week=5, prob_floor=1e-4,
+            deductions={"2020-21": {"A": 10}}, fit_factory=lambda *_: object(),
+        )
+    assert seen == [None]
+
 # --- the probability integral transform -------------------------------------------------------
 
 def _forecast_from_counts(counts: np.ndarray, teams: tuple[str, ...], floor: int = 0):

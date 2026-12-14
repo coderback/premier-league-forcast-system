@@ -307,10 +307,13 @@ def run_span(
             played = rows[rows["date"] < barrier.date]
             remaining = rows[rows["date"] >= barrier.date]
             for name, spec in specs.items():
+                # No deductions here: they reach the actual table above and nothing else. Passing
+                # them in docked the starting table at every barrier, Week 0 included, months
+                # before any of them was imposed.
                 forecast = simulate_season(
                     fit, played, remaining, spec=spec, seed=cfg.seed,
                     history=training_frame(matches, barrier.date),
-                    deductions=season_deductions, season=season, barrier=barrier.date,
+                    season=season, barrier=barrier.date,
                 )
                 scored = score_forecast(
                     forecast, final, questions=spec.questions,
