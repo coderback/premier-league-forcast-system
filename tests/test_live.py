@@ -252,4 +252,5 @@ def test_the_market_informed_model_is_frozen_by_default() -> None:
 
     args = build_parser().parse_args(["live"])
     arms = args.arms.split(",")
-    assert arms[0] == "dc+sot-form" and "odds-ratings-ou" in arms and "odds-ratings" not in arms
+    assert arms[0] == "dc+sot-form" and "odds-ratings-ou-close" in arms
+    assert "odds-ratings-ou" not in arms and "odds-ratings" not in arms

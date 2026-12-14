@@ -9975,3 +9975,24 @@ investigated and is not recorded as known.
   - naming a window for the retune.
 - **Live data:** the closing average already prices all of 2026-27, so the live arm would read the
   close for every earlier match this season.
+
+---
+
+## 2026-12-14 — WIRED: `odds-ratings-ou-close` replaces `odds-ratings-ou` in `pl live`, on inherited settings
+
+**The owner's decision:** wire as-is. The acceptance rule requires a retune before wiring. The
+tuning span has no closing prices, so **the retune was not run**:
+- the arm keeps `odds-ratings-ou`'s settings, 30 days and ridge 0.05;
+- those were themselves retuned and kept on 2026-11-24.
+
+This is a recorded departure from the rule, not a retune that passed.
+
+### What changed
+
+- **`pl live`'s default arms:** `dc+sot-form, odds-ratings-ou-close, dixon-coles, home-rate,
+  uniform`. `odds-ratings-ou` froze 2026-11-29 to 2026-12-14 and stays registered, so `pl live
+  --score` still scores its frozen rounds.
+- **`pl predict --arm odds-ratings-ou-close`:** available, with the same club-evidence warnings.
+  A test confirms predict and the live freeze give the same home/draw/away for both market arms.
+- **First frozen round:** the next one. 2026-12-14 (Hull v Tottenham) was already frozen with
+  `odds-ratings-ou`, and frozen files are never rewritten.

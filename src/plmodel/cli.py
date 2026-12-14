@@ -38,8 +38,13 @@ _STALE_MULTIPLE = 3.0
 # `pl predict`'s derived markets: winning margins are shown up to "by 3 or more", and the
 # total-goals table up to "6 or more". Presentation only; every figure is read from the same grid.
 _MARGIN_CAP = 3
-# `pl predict --arm`: production, or a market-informed model (value: whether it reads over/under).
-_PREDICT_MARKET_ARMS = {"odds-ratings-ou": True, "odds-ratings": False}
+# `pl predict --arm`: production, or a market-informed model. Value: (whether it reads over/under,
+# whether earlier matches' closing prices come first).
+_PREDICT_MARKET_ARMS = {
+    "odds-ratings-ou-close": (True, True),
+    "odds-ratings-ou": (True, False),
+    "odds-ratings": (False, False),
+}
 _TOTAL_GOALS_CAP = 6
 
 # `pl live` flags any frozen outcome below this probability. A warning only; the forecast is
@@ -980,9 +985,10 @@ def cmd_predict(args: argparse.Namespace) -> int:
 
     frame = pd.DataFrame([{"date": ref, "home_team": h, "away_team": a} for h, a in resolved])
     if market_informed:
-        rates = _odds_ratings_rates(cfg, train, use_over_under=_PREDICT_MARKET_ARMS[args.arm])
-        ratings = _odds_ratings_fit(cfg, train, ref, use_over_under=_PREDICT_MARKET_ARMS[args.arm],
-                                    rates=rates)
+        use_over_under, closing = _PREDICT_MARKET_ARMS[args.arm]
+        rates = _odds_ratings_rates(cfg, train, use_over_under=use_over_under, closing=closing)
+        ratings = _odds_ratings_fit(cfg, train, ref, use_over_under=use_over_under, rates=rates,
+                                    closing=closing)
         lam, mu = ratings.rates(frame["home_team"], frame["away_team"])
         rho = np.zeros(len(frame))                          # the ratings forecast independent Poisson
     else:
@@ -1116,23 +1122,29 @@ def cmd_predict(args: argparse.Namespace) -> int:
     return 0
 
 
-def _odds_ratings_rates(cfg, train, *, use_over_under: bool):
-    """(N, 2) goal rates implied by each training row's own prices; NaN where unpriced."""
+def _odds_ratings_rates(cfg, train, *, use_over_under: bool, closing: bool = False):
+    """(N, 2) goal rates implied by each training row's own prices; NaN where unpriced.
+
+    ``closing`` reads each earlier match's closing prices first, as `odds-ratings-ou-close` does.
+    """
+    from plmodel.data.odds import OVER_UNDER_CLOSING_FIRST
     from plmodel.model.odds_ratings import market_rates
 
     oc = cfg.odds_ratings
-    return market_rates(train, oc.families, use_over_under=use_over_under,
+    return market_rates(train, oc.closing_families if closing else oc.families,
+                        use_over_under=use_over_under,
                         max_goals=cfg.model.max_goals, tolerance=oc.inversion_tolerance,
-                        max_iter=oc.inversion_max_iter)
+                        max_iter=oc.inversion_max_iter,
+                        over_under_sources=OVER_UNDER_CLOSING_FIRST if closing else None)
 
 
-def _odds_ratings_fit(cfg, train, ref, *, use_over_under: bool, rates=None):
+def _odds_ratings_fit(cfg, train, ref, *, use_over_under: bool, rates=None, closing: bool = False):
     """The market-informed ratings at ``ref``, from the prices of matches before it only."""
     from plmodel.model.odds_ratings import fit_odds_ratings
 
     oc = cfg.odds_ratings
     if rates is None:
-        rates = _odds_ratings_rates(cfg, train, use_over_under=use_over_under)
+        rates = _odds_ratings_rates(cfg, train, use_over_under=use_over_under, closing=closing)
     return fit_odds_ratings(train, rates, ref_date=ref, half_life_days=oc.half_life_days,
                             ridge=oc.ridge, lookback_days=oc.lookback_days)
 
@@ -1412,10 +1424,12 @@ def build_parser() -> argparse.ArgumentParser:
     # FITTED model's belief before kickoff cannot be reconstructed afterwards.
     # `dixon-coles` stays on the list after `dc+sot-form` replaced it in production, so the frozen
     # ledger carries the old and new production models head to head on matches neither has seen.
-    # `odds-ratings-ou` is the market-informed track's model (accepted 2026-11-24, replacing
-    # `odds-ratings`, which froze the first round): frozen beside production under its own name,
-    # never in its place.
-    pl_.add_argument("--arms", default="dc+sot-form,odds-ratings-ou,dixon-coles,home-rate,uniform",
+    # `odds-ratings-ou-close` is the market-informed track's model (accepted 2026-12-14, replacing
+    # `odds-ratings-ou`, which froze 2026-11-29 to 2026-12-14; `odds-ratings` froze the first
+    # round): frozen beside production under its own name, never in its place. Wired on the
+    # inherited settings: the tuning span has no closing prices, so the retune could not be run.
+    pl_.add_argument("--arms",
+                     default="dc+sot-form,odds-ratings-ou-close,dixon-coles,home-rate,uniform",
                      help="comma-separated arms to freeze")
     pl_.add_argument("--score", action="store_true",
                      help="score previously frozen forecasts instead of freezing")
@@ -1462,7 +1476,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--line", type=float, default=2.5, help="total-goals line (default 2.5)")
     pp.add_argument("--top", type=int, default=6, help="how many exact scores to list")
     pp.add_argument("--arm", default="dc+sot-form",
-                    choices=["dc+sot-form", "odds-ratings-ou", "odds-ratings"],
+                    choices=["dc+sot-form", "odds-ratings-ou-close", "odds-ratings-ou",
+                             "odds-ratings"],
                     help="model to forecast with: production (default) or a market-informed model")
     pp.add_argument("--handicap", type=float, default=1.5,
                     help="goal handicap given to the favourite (default 1.5)")
