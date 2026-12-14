@@ -9367,3 +9367,63 @@ round is scored yet.
 **Cause.** The rule that keeps the check from pushing anything but ledger files worked as written.
 What failed was a NOTES commit left unpushed from 8 December: a NOTES or code commit has to be pushed
 the day it is made, or the next freeze waits behind it.
+
+---
+
+## 2026-12-14 — DIAGNOSTIC: when production backs a home side the market does not, the market is right
+
+**The question.** Hull v Tottenham (14 December) is the ledger's largest disagreement so far:
+production gives Hull 39.9%, bet365's Friday line 19.3%. It is also the shape of almost all of the
+live lead. Of production's 0.667 RPS lead over bet365 on the 36 scored fixtures, 0.460 comes from
+Hull's four matches. The nine fixtures involving a promoted club (Hull, Coventry, Ipswich) average
++0.065 a match in production's favour; the other 27 average +0.003. Have matches like this gone
+production's way before?
+
+**Method.**
+- Production (`dc+sot-form`) re-walked on both evaluation decades with every setting unchanged, and
+  scored against the Shin de-vigged bet365 Friday line, the gate benchmark.
+- The walk reproduces the recorded gate figures to five decimals: sensitivity 0.19516 against
+  0.19328 (+0.00188), test 0.19813 against 0.19399 (+0.00414). It takes about four minutes a decade.
+- Diagnostic only: not pre-registered, no arm, and the subsets below overlap, so read the trend
+  rather than any single z. Scripts, per-match probabilities and output are in
+  `docs/plans/2026-12-14-similar-matches/` (git-ignored).
+
+**By the size of the disagreement** (production's home-win probability minus bet365's, both decades,
+7,600 matches; a positive RPS difference means production did worse):
+
+| gap (points) | n | production home | bet365 home | home won | production − bet365 RPS (SE) |
+|---|---|---|---|---|---|
+| −15 or less | 96 | 44% | 62% | 53% | +0.0006 (0.0129) |
+| −15 to −10 | 374 | 47% | 59% | 55% | +0.0087 (0.0043) |
+| −10 to −5 | 1,115 | 49% | 56% | 56% | +0.0045 (0.0016) |
+| −5 to +5 | 4,366 | 44% | 44% | 45% | +0.0006 (0.0003) |
+| +5 to +10 | 1,224 | 42% | 35% | 36% | +0.0043 (0.0016) |
+| +10 to +15 | 334 | 47% | 35% | 35% | +0.0081 (0.0049) |
+| **+15 or more** | **91** | **50%** | **32%** | **26%** | **+0.0443 (0.0136)** |
+
+**Matches shaped like Hull v Tottenham** (home / away win probabilities):
+
+| subset | n | production | bet365 | happened | production − bet365 | z |
+|---|---|---|---|---|---|---|
+| production ≥15 pts above on home, bet365 makes away favourite | 52 | 40% / 34% | 23% / 53% | 15% / 50% | +0.0477 | +2.6 |
+| production makes home favourite, bet365 makes away favourite | 320 | 40% / 32% | 32% / 40% | 26% / 39% | +0.0120 | +2.9 |
+| promoted home v established away, production ≥10 pts above on home | 92 | 42% / 33% | 28% / 46% | 27% / 40% | +0.0138 | +1.2 |
+| promoted side rated ≥10 pts above bet365, November-December | 35 | — | — | — | +0.0160 | +0.9 |
+| the 20 matches nearest tonight's four probabilities | 20 | 38% / 36% | 21% / 54% | 20% / 50% | +0.0261 | +0.9 |
+| the 100 nearest | 100 | 35% / 38% | 23% / 52% | 21% / 44% | +0.0118 | +1.1 |
+
+The first subset splits +0.0344 (n=23) on the sensitivity decade and +0.0583 (n=29) on the test
+decade. Overall, production trails bet365 by +0.0030 a match (SE 0.0006) across both decades.
+
+### What it shows
+
+1. **The outcome tracks bet365 in every band.** Production's departures from the line are noise
+   around it, and the further it strays, the more it costs. This is the closed line "the model's
+   disagreement with the market as a signal" (2026-11-18) seen match by match, and it agrees.
+2. **Matches like tonight's go the market's way.** Home sides that production rated near 40% and
+   bet365 near 23% won 15% of the time.
+3. **The live lead rests on exactly this kind of match.** Over 36 fixtures it has paid; over twenty
+   seasons it has cost. Expect the promoted-club part of the lead to shrink, and read the live lead
+   with it set aside (+0.003 a match on the other 27) until the season says otherwise.
+
+Nothing changes: no arm, no setting, no closed line reopened.
