@@ -9495,3 +9495,56 @@ After the fix the two runs are identical.
 - **Proposals that reopen CLOSED lines:** continuous shrinkage and a promoted-club prior. The case
   for reopening them is that `dc-shrink` and `dc-promo` ran before the 2026-11-18 cold-start
   correction. That would need its own registration.
+
+---
+
+## 2026-12-14 — RE-RUN: season validation without the deductions; drift still wins on every span, by the same margins
+
+This repeats the season validation of 2026-08-20 on all three spans with the corrected code:
+- barriers at matchweeks 0, 9, 19 and 28;
+- 10,000 replicates;
+- point against drift.
+
+"Before" re-runs only the season carrying a deduction (1996-97, 2009-10, 2023-24) the old way and
+splices those rows in. Everything else is held fixed: fits, seed and draws. Script and rows are in
+`docs/plans/2026-12-14-season-validation-rerun/` (git-ignored). About 100 s a span.
+
+```
+                        Brier delta, drift vs point (clustered)     points log score delta
+span                    before                after                 before            after
+tuning 1996-2006        -0.00022 P=0.648      -0.00024 P=0.660      -0.0428 P=1.000   -0.0429 P=1.000
+sensitivity 2006-2016   -0.00032 P=0.702      -0.00037 P=0.725      -0.0230 P=0.929   -0.0257 P=0.946
+test 2016-2026          -0.00043 P=0.754      -0.00041 P=0.741      -0.0843 P=1.000   -0.0854 P=1.000
+
+PIT tail mass (0.20 is calibrated), point / drift, after:
+  tuning 0.275 / 0.207   sensitivity 0.279 / 0.210   test 0.315 / 0.239
+```
+
+### What it shows
+
+- **The paired comparison barely moves.** Brier deltas shift by at most 0.00005, and the points
+  log-score deltas by at most 0.003. As expected, because both settings received the same
+  deductions.
+- **Drift stays the shipped setting**, on the same grounds as before. Sensitivity's points
+  log-score P(better) rises from 0.929 to 0.946, still short of 0.95.
+- **The absolute scores moved in both directions.**
+  - Point Brier got worse where the docked club went down: tuning 0.04956 → 0.04984 (Middlesbrough,
+    relegated by the deduction) and sensitivity 0.05082 → 0.05136 (Portsmouth).
+  - It got better on the test span, 0.04543 → 0.04498. Everton and Forest survived 2023-24, so the
+    advance docking had hurt there.
+  - So the defect did not uniformly flatter the figures. It gave the simulator hindsight, which
+    helps only when the docked club then finishes low.
+
+### Not the same numbers as 2026-08-20, and why
+
+The "before" column does not reproduce the 2026-08-20 table (point Brier 0.04926 / 0.05381 /
+0.04759 then). Since then:
+- production became `dc+sot-form`;
+- the cold-start bar was corrected (2026-11-18).
+
+That shift is the model's, not the deductions'. Read beside the old table, it says production now
+simulates seasons better calibrated: the test span's drift tail mass is 0.239, against 0.263
+recorded. The point setting is still too narrow on every span.
+
+The promotion prior's simulator gate (2026-08-26) has not been re-run. It was rejected on three of
+four conditions, by margins far larger than the shifts above, so the verdict is not expected to change. That is an expectation, not a measurement.
