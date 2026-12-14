@@ -9767,3 +9767,63 @@ differ. The term is also smaller than in the modern league: the audit measured 0
 - `off` close to `frozen`, slightly worse.
 - About 75% that neither clears 0.975, because of the five clusters, and that the line closes as
   unresolved.
+
+---
+
+## 2026-12-14 — RESULT: fading the simulator's shots form makes the season forecast worse; the line closes and `frozen` stays
+
+Run exactly as pre-registered above:
+- tuning span, `drift`, matchweeks 0, 9, 19 and 28;
+- 10,000 replicates;
+- shared fits, seeds and replicate stream.
+
+At weight 1 the comparison's proxy reproduces production's season forecast exactly. Script, rows
+and report are in `docs/plans/2026-12-14-simulator-sot-fade/` (git-ignored). About 140 s.
+
+```
+points log score per club-season, challenger vs frozen (lower is better), clustered by season
+
+                    frozen -> challenger    delta      95% CI                P(better)
+fade, all 10        3.3304 -> 3.3457       +0.01530   [+0.00127, +0.03015]  0.014
+fade, 2000-01 on    3.3470 -> 3.3725       +0.02549   [+0.00343, +0.04348]  0.012
+off,  all 10        3.3304 -> 3.3547       +0.02429   [+0.00189, +0.05137]  0.016
+off,  2000-01 on    3.3470 -> 3.3875       +0.04048   [+0.00523, +0.07615]  0.013
+
+Brier, all 10 (not gating), fade / off:
+  title       -0.00011 / -0.00020     top four  +0.00012 / +0.00022     relegation  +0.00045 / +0.00102
+```
+
+### Verdict
+
+- **Neither challenger clears P(better) ≥ 0.975.** Both are worse than `frozen`, with intervals
+  excluding zero on the wrong side.
+- **The line closes. `frozen` stays.** No evaluation span is run.
+
+The pre-registration expected a null for lack of power. It got a resolved answer the other way:
+- **Fading costs about half what dropping the term costs** (+0.015 against +0.024 nats). The cost
+  grows with how much of the term is removed.
+- **The relegation Brier moves the same way,** at P 0.130 and 0.061. Title Brier leans to the
+  challengers but is unresolved.
+
+### Prediction scoring
+
+| prediction | outcome |
+|---|---|
+| `fade` ahead of `frozen` by a few thousandths | **wrong in direction:** +0.0153, worse |
+| `off` close to `frozen`, slightly worse | **direction right, size wrong:** +0.0243, resolved |
+| ~75% that the line closes unresolved | **wrong:** it closes resolved, against both challengers |
+
+### What it says
+
+- **The audit's premise does not hold on this span.** Its premise was that a 20-match form
+  signal mean-reverts within about 15 fixtures, so it should fade. Here it does not.
+- **A plausible reading, not tested here:** the goal strengths' long memory lags a club's real
+  level, and Day-0 shots form carries part of that lag. Part of it is lasting level, not transient
+  form, and it stays informative for the rest of the season.
+- **Caveats:**
+  - It rests on 2001-02 to 2005-06, where the term is small (at most 0.24). The modern league's
+    larger term is not measured.
+  - Per the rule, the evaluation spans were not consulted after this result.
+  - The blanking of a club's opponents against a club with no form window is part of `frozen` and
+    was not tested separately.
+- `season.drift` stays at 0.15. Nothing here moves it.
