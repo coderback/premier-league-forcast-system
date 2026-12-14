@@ -9827,3 +9827,85 @@ The pre-registration expected a null for lack of power. It got a resolved answer
   - The blanking of a club's opponents against a club with no form window is part of `frozen` and
     was not tested separately.
 - `season.drift` stays at 0.15. Nothing here moves it.
+
+---
+
+## 2026-12-14 — PRE-REGISTRATION: `odds-ratings-ou-close`, the market-informed ratings fed earlier matches' CLOSING prices
+
+Written and committed before the arm is built or any forecast of it is scored. The only data read
+so far is which seasons carry which price columns.
+
+### Why
+
+`odds-ratings-ou` fits its ratings to the goal rates implied by earlier matches' **pre-close**
+prices: bet365, then William Hill, for home/draw/away. For a match already played, its closing
+price is just as leak-free, because it was set before that match kicked off, and it is sharper.
+The close has absorbed the team news and late money the Friday price had not. The ratings have
+never seen it.
+
+This is the strength half of the market-informed track's gap. The 2026-11-21 diagnostic split
+the gap to the Friday line into strength and news. This arm improves the strength input. It cannot
+touch the news about the match being forecast.
+
+### The arm
+
+Identical to `odds-ratings-ou` (half-life 30 days, ridge 0.05, lookback 1,500 days, two-market
+inversion, independent-Poisson forecast) except for which prices each earlier match contributes,
+first available winning, per row:
+
+| market | order |
+|---|---|
+| home/draw/away | `avg_closing` → `pinnacle_closing` → `bet365` → `william_hill` |
+| over/under 2.5 | `AvgC` → `PC` → `B365C` closing → the incumbent's pre-close order |
+
+- Shin de-vig for 1X2 and proportional de-vig for over/under, as now.
+- **Track:** market-informed, `reads_match_prices=False`. Gate 2 stays bet365's Friday line.
+- **Where closing prices exist (E0):**
+  - Pinnacle's closing 1X2 from 2012-13; its feed stops 2026-01-08.
+  - The closing average for both markets from 2019-20, including all of 2026-27.
+  - Nothing before 2012-13.
+- **What that means per span:**
+  - The test decade is closing-fed throughout. 2016-17 to 2018-19 mix closing 1X2 with pre-close
+    over/under.
+  - The sensitivity decade differs from the incumbent only from 2012-13.
+  - The tuning span has no closing price at all.
+- **No hyperparameter is chosen.** Everything is inherited, so the tuning span is not needed to
+  select anything. It also cannot host a falsifier, which this arm therefore does not have.
+
+### What it must show, fixed now
+
+It is a candidate to **replace `odds-ratings-ou`**. All three must hold:
+
+1. **The track's entry rule:** all four gates against independent production.
+   ```
+   pl compare --arms dc+sot-form,odds-ratings-ou-close --family-size 1 --sensitivity --out gate_ouc_sens.json
+   pl compare --arms dc+sot-form,odds-ratings-ou-close --family-size 1 --against-span output/gate_ouc_sens.json --out gate_ouc_test.json
+   ```
+2. **Better on home/draw/away than `odds-ratings-ou`:** the paired RPS delta.
+   - Test decade: a 95% interval excluding zero on the favourable side, or P(better) ≥ 0.95, with
+     the season-clustered interval quoted.
+   - Sensitivity decade: P(better) ≥ 0.5.
+3. **No harm on over/under against `odds-ratings-ou`:** over-2.5 Brier delta ≤ +0.0002 on each
+   decade.
+
+Conditions 2 and 3 come from the 2026-11-24 versus-incumbent script with the arms swapped. The
+script lives in `docs/plans/2026-12-14-odds-ratings-ou-close/`.
+
+**If all three pass:**
+- `odds-ratings-ou-close` becomes the market-informed track's model, and the incumbent stays
+  registered.
+- **Wiring into `pl live` waits for the owner.** The rule requires a retune before wiring, and the
+  tuning span, the only window a retune may use, has no closing prices. Two ways out, both the
+  owner's call: wire with the inherited settings and record that the retune could not be run, or
+  name a window for it.
+
+**If any fails:** the incumbent stays and the result is recorded.
+
+### Expectations, stated so they can be wrong
+
+- **Home/draw/away against the incumbent:** −0.0003 on the test decade (plausible range −0.0001 to
+  −0.0006). About 55% that it clears P(better) ≥ 0.95. The paired delta between two near-identical
+  models has little variance, so a small effect can resolve.
+- **Gap to bet365's Friday line:** +0.0018 → about +0.0015.
+- **Over/under:** level or slightly better.
+- **Sensitivity decade:** a delta near zero, since only four of its ten seasons differ.
