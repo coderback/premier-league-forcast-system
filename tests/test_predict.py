@@ -256,3 +256,44 @@ def test_the_market_informed_forecast_matches_what_the_live_freeze_records(tmp_p
     lam, mu = ratings.rates(fixture["home_team"], fixture["away_team"])
     grid = scoreline_matrix(lam, mu, np.zeros(1), cfg.model.max_goals)
     np.testing.assert_allclose(collapse_three_class(grid)[0], frozen, atol=1e-12)
+
+
+def test_a_market_informed_forecast_flags_clubs_the_prices_barely_know() -> None:
+    """`pl predict --arm odds-ratings-ou` used to print no club warnings at all.
+
+    A club with no priced match in the lookback is absent from the ratings and scored at the league
+    average in silence, which is every promoted club on the opening day. A club priced once, long
+    ago, carries a rating fitted to almost nothing.
+    """
+    import pandas as pd
+
+    from plmodel.cli import _odds_ratings_fit, _odds_ratings_rates, _ratings_evidence
+    from plmodel.config import load_config
+
+    cfg = load_config()
+    rng = np.random.default_rng(5)
+    clubs = ["Arsenal", "Chelsea", "Everton", "Fulham"]
+
+    def _row(day, h, a):
+        return {"date": day, "season": "2026-27", "division": "E0", "home_team": h,
+                "away_team": a, "result": "H", "home_goals": 1.0, "away_goals": 0.0,
+                "B365H": rng.uniform(1.6, 3.5), "B365D": 3.4, "B365A": rng.uniform(2.0, 5.0),
+                "B365>2.5": rng.uniform(1.6, 2.2), "B365<2.5": rng.uniform(1.6, 2.2)}
+
+    start = pd.Timestamp("2026-08-01")
+    rows = [_row(start - pd.Timedelta(days=200), "Hull", "Arsenal")]
+    for d in range(20):
+        day = start + pd.Timedelta(days=7 * d)
+        rows += [_row(day, clubs[(d + 2 * k) % 4], clubs[(d + 2 * k + 1) % 4]) for k in range(2)]
+    history = pd.DataFrame(rows)
+    barrier = history["date"].max() + pd.Timedelta(days=7)
+
+    rates = _odds_ratings_rates(cfg, history, use_over_under=True)
+    ratings = _odds_ratings_fit(cfg, history, barrier, use_over_under=True, rates=rates)
+    notes = _ratings_evidence(history, rates, barrier, cfg, ratings,
+                              ["Arsenal", "Hull", "Coventry"])
+
+    assert notes["Arsenal"] == ""
+    assert notes["Hull"].startswith("almost no recent prices")
+    assert "last priced 2026-01-13" in notes["Hull"]
+    assert notes["Coventry"].startswith("no priced match")

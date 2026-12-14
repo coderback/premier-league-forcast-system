@@ -980,7 +980,9 @@ def cmd_predict(args: argparse.Namespace) -> int:
 
     frame = pd.DataFrame([{"date": ref, "home_team": h, "away_team": a} for h, a in resolved])
     if market_informed:
-        ratings = _odds_ratings_fit(cfg, train, ref, use_over_under=_PREDICT_MARKET_ARMS[args.arm])
+        rates = _odds_ratings_rates(cfg, train, use_over_under=_PREDICT_MARKET_ARMS[args.arm])
+        ratings = _odds_ratings_fit(cfg, train, ref, use_over_under=_PREDICT_MARKET_ARMS[args.arm],
+                                    rates=rates)
         lam, mu = ratings.rates(frame["home_team"], frame["away_team"])
         rho = np.zeros(len(frame))                          # the ratings forecast independent Poisson
     else:
@@ -1001,9 +1003,12 @@ def cmd_predict(args: argparse.Namespace) -> int:
         handicap_probability(grid[i:i + 1], -args.handicap if home_favoured[i] else args.handicap)
         for i in range(len(resolved))
     ]
-    # The evidence notes describe the production fit's cold-start rule, which the ratings do not use.
-    quality = ({c: "" for pair in resolved for c in pair} if market_informed
-               else _team_history(train, fit, ref, cfg))
+    # Each model is judged on its own evidence: the production fit on its decayed match history, the
+    # ratings on their decayed PRICED history. The ratings have no cold-start rule, so a club with
+    # no recent prices is not pinned by a rule; it is simply absent, and sits at the league average.
+    quality = (_ratings_evidence(train, rates, ref, cfg, ratings,
+                                 [c for pair in resolved for c in pair])
+               if market_informed else _team_history(train, fit, ref, cfg))
 
     print(f"as of     : {ref.date()}   ({len(train):,} matches behind the barrier)")
     if market_informed:
@@ -1111,16 +1116,78 @@ def cmd_predict(args: argparse.Namespace) -> int:
     return 0
 
 
-def _odds_ratings_fit(cfg, train, ref, *, use_over_under: bool):
-    """The market-informed ratings at ``ref``, from the prices of matches before it only."""
-    from plmodel.model.odds_ratings import fit_odds_ratings, market_rates
+def _odds_ratings_rates(cfg, train, *, use_over_under: bool):
+    """(N, 2) goal rates implied by each training row's own prices; NaN where unpriced."""
+    from plmodel.model.odds_ratings import market_rates
 
     oc = cfg.odds_ratings
-    rates = market_rates(train, oc.families, use_over_under=use_over_under,
-                         max_goals=cfg.model.max_goals, tolerance=oc.inversion_tolerance,
-                         max_iter=oc.inversion_max_iter)
+    return market_rates(train, oc.families, use_over_under=use_over_under,
+                        max_goals=cfg.model.max_goals, tolerance=oc.inversion_tolerance,
+                        max_iter=oc.inversion_max_iter)
+
+
+def _odds_ratings_fit(cfg, train, ref, *, use_over_under: bool, rates=None):
+    """The market-informed ratings at ``ref``, from the prices of matches before it only."""
+    from plmodel.model.odds_ratings import fit_odds_ratings
+
+    oc = cfg.odds_ratings
+    if rates is None:
+        rates = _odds_ratings_rates(cfg, train, use_over_under=use_over_under)
     return fit_odds_ratings(train, rates, ref_date=ref, half_life_days=oc.half_life_days,
                             ridge=oc.ridge, lookback_days=oc.lookback_days)
+
+
+def _ratings_evidence(train, rates, ref, cfg, ratings, clubs) -> dict[str, str]:
+    """A warning per club whose market-informed rating rests on few or no recent prices.
+
+    The ratings fit has no cold-start rule. A club with no priced match in the lookback is absent
+    from it and scored at 0, the league average, with nothing said: a promoted club on the opening
+    day is the usual case. So this measures each club's priced evidence with the fit's own decay
+    weights and judges it against the same bar as the production fit's notes: a share of the median
+    active club's effective count, and a thin band above it.
+    """
+    import numpy as np
+    import pandas as pd
+
+    from plmodel.model.dixon_coles import cold_start_bar
+
+    oc = cfg.odds_ratings
+    dates = pd.to_datetime(train["date"])
+    age = (pd.Timestamp(ref) - dates).dt.days.to_numpy(dtype=float)
+    use = np.isfinite(rates).all(axis=1) & (age > 0) & (age <= oc.lookback_days)
+    priced = train.loc[use]
+    effective: dict[str, float] = {}
+    last_priced: dict[str, pd.Timestamp] = {}
+    median = floor = 0.0
+    if len(priced):
+        weights = np.exp(-np.log(2.0) * age[use] / oc.half_life_days)
+        names, values, median, floor = cold_start_bar(
+            priced, weights, ref, cfg.model.min_effective_share
+        )
+        effective = dict(zip(names, (float(v) for v in values)))
+        last_priced = pd.concat([
+            priced.groupby(side)["date"].max() for side in ("home_team", "away_team")
+        ]).groupby(level=0).max().to_dict()
+
+    rated = set(ratings.teams)
+    notes: dict[str, str] = {}
+    for club in clubs:
+        share = effective.get(club, 0.0)
+        if club not in rated:
+            notes[club] = (f"no priced match in the last {oc.lookback_days:.0f} days, so the "
+                           "ratings do not know it - scored at the league average, which rates it "
+                           "as a typical club of this tier")
+        elif share < floor:
+            notes[club] = (f"almost no recent prices: {share:.1f} effective priced matches "
+                           f"against a median of {median:.1f}; last priced "
+                           f"{last_priced[club].date()}")
+        elif share < floor * _STALE_MULTIPLE:
+            notes[club] = (f"thin evidence: {share:.1f} effective priced matches against a median "
+                           f"of {median:.1f}; last priced {last_priced[club].date()} - the rating "
+                           "looks confident and is not")
+        else:
+            notes[club] = ""
+    return notes
 
 
 def _margin_label(margin: int, home: str, away: str) -> str:
