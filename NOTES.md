@@ -9614,3 +9614,44 @@ changes which promoted clubs are fitted rather than pinned. **Not isolated here.
 The question this does not answer: whether the prior behaves differently on today's production,
 which carries the shots-on-target form term. That is a new arm, it reopens a closed line, and it
 would need its own pre-registration.
+
+---
+
+## 2026-12-14 — FIX: `pl predict` warns when a market-informed rating rests on few or no prices
+
+`pl predict --arm odds-ratings-ou` (and `odds-ratings`) printed no club warnings at all. The
+production notes describe its cold-start rule, which the ratings do not have, so they were switched
+off for market arms and nothing replaced them.
+
+That hid a real case. A club with no priced Premier League match in the 1,500-day lookback is
+absent from the ratings and scored at 0, the league average, in silence. Every promoted club on the
+opening day is that club.
+
+The command now measures each club's priced evidence with the ratings' own decay (30-day
+half-life) and judges it against the same yardstick as the production notes: a share of the median
+active club's effective count (`min_effective_share`), with a thin band at three times that.
+
+Smoke run at 2026-08-21, the opening weekend:
+
+| club | note |
+|---|---|
+| Coventry, Hull | no priced match in the last 1,500 days: scored at the league average |
+| Ipswich | almost no recent prices: 0.0 effective priced matches against a median of 0.8, last priced 2025-05-25 |
+| Liverpool, Chelsea, Arsenal | none |
+
+At 2026-12-07 none of the three promoted clubs is flagged. Each has fourteen priced matches this
+season.
+
+The frozen live forecasts do not change: this is a printed and saved note, not a model change. One
+unit test was added, and the suite passes (735).
+
+### Left open: gate 2 when it cannot be evaluated
+
+The external audit called `gate2 is not False` in `compare.gate_verdicts` a bug: an unevaluable
+gate 2 lets an arm be accepted. **It is a decision, not an oversight.** The 2026-08-21 amendment
+made an uncovered market "neither a pass nor a failure", and
+`test_an_unevaluable_market_gate_is_neither_pass_nor_failure` asserts that such an arm is accepted.
+
+Gate 4 takes the other reading of an absent result: a run without it "accepts nothing". The two are
+inconsistent, but it has never mattered. A gate-4 run is a test-span run, and the test span is
+always priced from 2019-20. Changing it amends the acceptance rule, so it waits for the owner.
