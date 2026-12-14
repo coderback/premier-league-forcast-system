@@ -253,12 +253,15 @@ def test_the_sensitivity_gate_is_deliberately_weak(cfg) -> None:
         assert verdict["gate4_sensitivity"] is expected, p_better
 
 
-def test_an_unevaluable_market_gate_is_neither_pass_nor_failure(cfg) -> None:
-    """The sensitivity span has no market coverage before 2019/20; that is not a failure."""
+def test_an_unevaluable_market_gate_is_not_a_failure_and_still_blocks_acceptance(cfg) -> None:
+    """No market coverage is reported as not evaluable, never as a failed gate. It still cannot
+    accept: a gate that was not run has not been passed, which is how a missing gate 4 has always
+    been read. Until 2026-12-14 this test asserted the opposite."""
     report, sens = _passing(cfg)
     report.arms[0].vs_market = report.arms[1].vs_market = None
     verdict = gate_verdicts(report, sensitivity=sens)["home-rate"]
-    assert verdict["gate2_vs_market"] is None and verdict["accepted"] is True
+    assert verdict["gate2_vs_market"] is None and verdict["accepted"] is False
+    assert verdict["gate2_reason"].startswith("not evaluable")
 
 
 # --- the real corpus ------------------------------------------------------------------------------

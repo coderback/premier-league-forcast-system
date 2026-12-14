@@ -46,7 +46,8 @@ acceptance_rule: |
         (95% CI excludes 0, OR P(better) >= 0.95), AND
     (2) its delta vs the Shin de-vigged FRIDAY market (odds.gate_benchmark, priced when the
         model forecasts) on the odds-covered subset does not degrade (where the market covers
-        no match, this gate is NOT EVALUABLE, which is not a pass and not a failure). An arm
+        no match, this gate is NOT EVALUABLE: not a failure, but not a pass either, so the arm
+        cannot be accepted on that run). An arm
         that reads the forecast match's own pre-close prices is gated against the CLOSING
         market (odds.informed_gate_benchmark) instead, because its input cannot be its
         yardstick. The closing market is reported for every arm, AND
