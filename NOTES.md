@@ -10089,3 +10089,34 @@ closing arm, since the arm adds no setting to retune.
 - **RPS:** within ±0.00005 of the incumbent.
 - **Main risk:** the market's draw price is itself too high (draw over-pricing, a known
   favourite-longshot cousin). The forecast would then copy that error at full strength.
+
+---
+
+## 2026-12-14 — RESULT, stage 1: `odds-ratings-ou-close-rho` passes its tuning-span falsifier, but overshoots the draw
+
+Run as pre-registered (49e7d86) against code committed before the run (9712624). Pool:
+2002-03..2005-06, 1,520 matches. Script and output in `docs/plans/2026-12-14-odds-ratings-rho/`
+(git-ignored).
+
+| | incumbent | arm | delta, arm − incumbent | 95% CI | P(better) |
+|---|---|---|---|---|---|
+| home/draw/away log loss | 0.98137 | 0.98064 | **−0.00073** | [−0.00333, +0.00188] | **0.707** |
+| RPS | 0.198517 | 0.198515 | −0.000003 | [−0.00025, +0.00024] | 0.506 |
+| exact-score log loss (reported) | 2.8359 | 2.8387 | **+0.0028** | [−0.0010, +0.0067] | 0.074 |
+| over-2.5 Brier (reported) | 0.248428 | 0.248428 | max per-match difference 3e-16 | | |
+
+- **Draw rate:** forecast 24.2% → **26.4%**, against **25.3%** observed. The arm overshoots by about
+  as much as the incumbent undershot.
+- **Falsifier: PASS.** Log loss delta < 0 at P 0.707 ≥ 0.5, and RPS within +0.0002.
+- **Over/under is unchanged to 3e-16,** as the mechanism requires, so the check that would have
+  stopped the run did not fire.
+
+### Read before stage 2
+
+- **The prediction of an overshoot was right.** On 2002-06 the market's draw price, which rho
+  copies, sits above the observed draw rate.
+- **Exact-score log loss gets worse.** Copying the market's draw puts too much on 0-0 and 1-1.
+  Home/draw/away log loss still improves, because the incumbent's shortfall was costlier than the
+  overshoot.
+- **Stage 2 runs as registered.** It cannot be redesigned now, for example by shrinking rho toward
+  the observed draw: that would be a new candidate selected on this span's results.
