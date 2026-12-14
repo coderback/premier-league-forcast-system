@@ -10120,3 +10120,65 @@ Run as pre-registered (49e7d86) against code committed before the run (9712624).
   overshoot.
 - **Stage 2 runs as registered.** It cannot be redesigned now, for example by shrinking rho toward
   the observed draw: that would be a new candidate selected on this span's results.
+
+---
+
+## 2026-12-14 — RESULT, stage 2: `odds-ratings-ou-close-rho` FAILS condition 2 on the test decade; the incumbent stays
+
+Run as pre-registered (49e7d86) against code committed before the run (9712624), with the three runs
+in sequence. Reports:
+- `output/gate_ocr_{sens,test}.json`;
+- `docs/plans/2026-12-14-odds-ratings-rho/versus_incumbent.json` (git-ignored).
+
+### Condition 1: all four gates against production — pass
+
+| | test decade | sensitivity decade |
+|---|---|---|
+| gate 1 | pass, by season [−0.00424, −0.00108], 9/10 seasons | P(better) 0.938 |
+| gate 2: gap to bet365 Friday | +0.00144 (incumbent +0.00143) | |
+| gates 3 and 4 | pass, BH p 0.0004; sensitivity P 0.938 | |
+
+### Condition 2: better home/draw/away log loss than `odds-ratings-ou-close` — FAIL
+
+| | log-loss delta | 95% CI | P(better) | by season | seasons favouring |
+|---|---|---|---|---|---|
+| **test decade** | **+0.00007** | [−0.00118, +0.00130] | **0.451** (bar 0.95) | [−0.00120, +0.00149] | 6/10 |
+| sensitivity decade | −0.00187 | [−0.00348, −0.00020] | 0.986 (bar 0.5) | [−0.00343, −0.00025] | 7/10 |
+
+### Condition 3: no harm on RPS — pass
+
+| | RPS delta |
+|---|---|
+| test decade | +0.000004 |
+| sensitivity decade | −0.00017, P(better) 0.987 |
+
+### Draw rates (reported)
+
+| | observed | incumbent | arm |
+|---|---|---|---|
+| tuning 2002-06 | 25.3% | 24.2% | 26.4% |
+| sensitivity 2006-16 | 25.8% | 23.4% | 25.4% |
+| test 2016-26 | 23.2% | 22.5% | 24.0% |
+
+Exact-score log loss: −0.0006 (P 0.70) on the sensitivity decade and −0.0002 (P 0.57) on the test
+decade, against +0.0028 on the tuning span.
+
+### Verdict
+
+**Not accepted; `odds-ratings-ou-close` stays.** The arm stays registered so these numbers keep
+their meaning.
+
+### What it says
+
+- **It works where the incumbent's draw shortfall is large, and not where it is small.**
+  - 2006-16: shortfall 2.4 points. Copying the market's draw nearly closes it: 25.4% against
+    25.8%, and log loss is clearly better.
+  - 2016-26: the incumbent is only 0.7 points short. The market's draw, copied at full strength,
+    overshoots by 0.8 points, and the gain is gone.
+  - The market's draw price runs above the observed rate on both the tuning and test spans.
+- **The prediction:** −0.0004 to −0.0008 on the test decade with about 60% to pass. **Wrong:**
+  +0.00007. The overshoot named as the main risk is what happened on the test decade.
+- **Re-entry.** A rho estimated from results rather than prices, or a market rho shrunk toward
+  them, would be a new candidate, selected on the tuning span. The evaluation decades have now
+  been seen for the market-draw idea, so a successor must justify itself on the tuning span alone.
+  It must also beat this arm's tuning numbers, not just the incumbent's.
