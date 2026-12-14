@@ -9427,3 +9427,71 @@ decade. Overall, production trails bet365 by +0.0030 a match (SE 0.0006) across 
    with it set aside (+0.003 a match on the other 27) until the season says otherwise.
 
 Nothing changes: no arm, no setting, no closed line reopened.
+
+---
+
+## 2026-12-14 — DEFECTS: season forecasts were docked for deductions in advance, and live arms shared one state
+
+Both were found by an external audit, checked against the code here before anything changed, and
+fixed with a regression test each. The unit suite passes (734).
+
+### 1. Points deductions reached the season forecast, not only the actual table
+
+The rule in `season/validate.py` and `config.yaml` is that a deduction is applied to the actual
+table and to nothing else. `run_span` broke it. It passed the season's deductions to
+`simulate_season` at every barrier, so a Week 0 forecast started from a table docked months before
+any deduction was imposed. `pl simulate` did the same for past seasons.
+
+- **2023-24, Week 0, after the fix:** Everton relegation 0.147 (mean 45.3 points) and Nottingham
+  Forest 0.310 (39.7). These match the audit's undocked figures. Its docked figures were 0.340 and
+  0.410; those were not re-run here.
+- **Seasons it reached:** 1996-97 (tuning), 2009-10 (sensitivity) and 2023-24 (test).
+- **Recorded results run through it:** the season simulator's point-versus-drift result
+  (2026-08-20) and the promotion prior's simulator gate (2026-08-26). Both compare two settings that
+  received the same deductions, so the paired deltas should move little. **Neither was re-run**, so
+  that is an expectation, not a measurement.
+- `pl simulate` now leaves deductions out too. The config records each deduction as an
+  end-of-season figure with no date, so nothing can say whether a barrier came after it. A deduction
+  imposed during a live season would need its date recorded before it could enter a forecast.
+  `simulate_season` keeps its `deductions` parameter for that case.
+
+### 2. `pl live` arms shared one state dict
+
+`freeze_matchday` built one `state` before the loop over arms, while `run_arm` gives each arm its
+own. So `dixon-coles` warm-started its optimiser from the fit `dc+sot-form` had just left in
+`state["fit"]`.
+
+I re-froze three rounds in a scratch folder from the training rows each file records. The paired
+run reproduces every frozen file bit for bit.
+
+| barrier | fixtures | `dixon-coles` alone vs as frozen (largest gap) |
+|---|---|---|
+| 2026-12-06 | 3 | 3.2e-5 |
+| 2026-12-13 | 5 | 5.3e-5 |
+| 2026-12-14 | 1 | 5.8e-4 |
+
+After the fix the two runs are identical.
+
+- **Production is unaffected:** `dc+sot-form` freezes first, from an empty state.
+- **`odds-ratings-ou` is unaffected:** it reads none of the keys the goal models write.
+- **Only the `dixon-coles` reference arm moved**, by well under a ten-thousandth of RPS per match
+  at these sizes.
+- **The frozen files are not rewritten.** Every `dixon-coles` forecast frozen up to and including
+  2026-12-14 carries the warm start.
+
+### The rest of the audit, checked and not acted on
+
+- **Real but latent:** gate 2's `None` counts as a pass in `accepted`. The test span is always
+  priced, so it has never decided a verdict.
+- **Already recorded here:**
+  - the 2013-14 shots-on-target break;
+  - the `cov_sot_form` coefficient drift;
+  - the odds-ratings ridge doing nothing.
+- **Untried and open:**
+  - **Closing prices of past matches as odds-ratings inputs.** `odds_ratings.families` reads only
+    bet365 and William Hill pre-close. The catch: the tuning span has almost no closing prices.
+  - **A pooled shots channel with its own short half-life.** Arm 4 fitted it at the goals
+    half-life, despite the design consequence recorded on 2026-08-17.
+- **Proposals that reopen CLOSED lines:** continuous shrinkage and a promoted-club prior. The case
+  for reopening them is that `dc-shrink` and `dc-promo` ran before the 2026-11-18 cold-start
+  correction. That would need its own registration.
