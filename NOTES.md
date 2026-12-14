@@ -9708,3 +9708,62 @@ fixture.**
   pool".
 - The "median of 0.8" in the opening-weekend notes is the summer break decaying every club alike at
   a 30-day half-life. It is left as it is.
+
+---
+
+## 2026-12-14 — PRE-REGISTRATION: does the season simulator's shots form need to fade with the horizon?
+
+*Written before any simulation of the variants is run. The only tuning-span fact read so far is
+coverage, given below.*
+
+### The question
+
+`simulate_season` applies each club's Day-0 `sot_form` term, at full strength, to every remaining
+fixture. Production's form is a trailing 20-match window. By the time a club has played 20 more
+matches, every match in the window it was simulated with has been replaced by matches the simulator
+itself draws. Holding the term fixed says the form will last all season. Does a fading term
+forecast the final table better?
+
+### Three settings, fixed now
+
+All three share the production fit, barriers, seed and replicate stream. Only the weight `w` on the
+`sot_form` contribution to each remaining fixture's log rates differs.
+
+| setting | weight `w` on each remaining fixture |
+|---|---|
+| `frozen` (incumbent) | 1 |
+| `fade` | `max(0, 1 − k / 20)`. `k` is the mean, over the two clubs, of how many of its remaining fixtures come before this one; 20 is `sot_form_window` |
+| `off` | 0: goal strengths alone |
+
+`fade`'s shape follows from the window, not from a search, and no other shape is run.
+
+### The instrument and the rule
+
+- **Spec and settings:** `drift` (production), barriers at matchweeks 0, 9, 19 and 28, 10,000
+  replicates, deductions on the actual table only.
+- **Span:** the tuning span only, the one window selection may use.
+- **Primary score:** points log score per club-season, with paired deltas against `frozen`
+  bootstrapped by season. It is the whole-distribution proper score that decided `drift` on
+  2026-08-20. The Brier deltas on title, top four and relegation are reported, not gating.
+- **Two challengers, so the bar is P(better) ≥ 0.975.**
+- **If neither clears it,** the line closes as unresolved and `frozen` stays. No evaluation span is
+  run, because looking there after a tuning null would be selecting on the acceptance instrument.
+- **If one clears it,** it goes to the evaluation spans under the promotion prior's simulator rule:
+  test span P(better) ≥ 0.95 or a 95% interval excluding zero, and the same sign on the sensitivity
+  span. Only then does it ship, and `season.drift` gets the retune any accepted change earns.
+
+### Coverage, and why this is probably underpowered
+
+Shots on target begin in 2000-01, so the term is zero at every barrier from 1996-97 to 1999-2000.
+At Week 0 it is live for 71-89% of fixtures in 2001-02 to 2005-06, with its largest absolute value
+growing from 0.021 to 0.240. 2000-01 has it only from later barriers.
+
+So about five seasons carry the question, and the clustered bootstrap has five or six groups that
+differ. The term is also smaller than in the modern league: the audit measured 0.407 in 2023-24.
+
+### Prediction, recorded to be scored
+
+- `fade` ahead of `frozen` on the points log score, by a few thousandths of a nat.
+- `off` close to `frozen`, slightly worse.
+- About 75% that neither clears 0.975, because of the five clusters, and that the line closes as
+  unresolved.
