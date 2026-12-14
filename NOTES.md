@@ -9548,3 +9548,69 @@ recorded. The point setting is still too narrow on every span.
 
 The promotion prior's simulator gate (2026-08-26) has not been re-run. It was rejected on three of
 four conditions, by margins far larger than the shifts above, so the verdict is not expected to change. That is an expectation, not a measurement.
+
+---
+
+## 2026-12-14 — RE-RUN: the promotion prior's simulator gate without the deductions; still rejected, on the same three conditions
+
+The gate pre-registered on 2026-08-26 ran through the deduction defect, so it is repeated here as
+registered:
+- the production fit of that date (plain Dixon-Coles; the shots covariate shipped 2026-09-23)
+  against the same fit with the promotion seam on at shrinkage 16;
+- `drift` spec;
+- barriers at matchweeks 0, 9, 19 and 28, 10,000 replicates;
+- shared barriers, seeds and replicate streams;
+- relegation Brier, clustered on seasons.
+
+"Before" re-runs the docked season the old way. Script, rows and reports are in
+`docs/plans/2026-12-14-promotion-gate-rerun/` (git-ignored). About 4 minutes a span.
+
+```
+relegation Brier, prior vs base, clustered on seasons (n = 120 promoted / 680 established a span)
+
+                       promoted                                    established
+span          when     delta     95% CI                P           delta      95% CI
+tuning        before   -0.03852  [-0.07246, -0.00556]  0.993       -0.00079  [-0.00215, +0.00050]
+              after    -0.03848  [-0.07241, -0.00555]  0.993       -0.00083  [-0.00219, +0.00047]
+sensitivity   before   -0.01051  [-0.05236, +0.03350]  0.680       -0.00017  [-0.00194, +0.00187]
+              after    -0.01032  [-0.05216, +0.03350]  0.678       -0.00017  [-0.00194, +0.00186]
+test          before   +0.01191  [-0.03294, +0.05370]  0.292       -0.00062  [-0.00371, +0.00236]
+              after    +0.01266  [-0.03161, +0.05384]  0.279       -0.00045  [-0.00339, +0.00243]
+
+promoted mean relegation forecast, after:  base -> prior   (actual)
+  sensitivity  0.342 -> 0.427  (0.400)      test  0.456 -> 0.529  (0.533)
+```
+
+### The four conditions, after
+
+| condition | verdict | evidence |
+|---|---|---|
+| 1. promoted CI excludes zero on test | FAIL | +0.01266 [−0.03161, +0.05384]: wrong sign, includes zero |
+| 2. established not worse | pass | −0.00045 |
+| 3. same sign on sensitivity | FAIL | sensitivity −0.01032, test +0.01266 |
+| 4. calibration toward, no overshoot | FAIL | sensitivity 0.342 → 0.427, past an actual of 0.400 |
+
+**One of four holds, the same one as on 2026-08-26. The rejection stands.** The deductions moved
+the promoted-club delta by under 0.001 on every span.
+
+### The mechanism is unchanged too
+
+| span | promoted clubs that were relegated | promoted clubs that survived |
+|---|---|---|
+| sensitivity | 0.485 → 0.551 (+0.066, n=48) | 0.247 → 0.344 (+0.097, n=72) |
+| test | 0.655 → 0.692 (+0.037, n=64) | 0.229 → 0.343 (+0.114, n=56) |
+
+The prior still lifts the clubs that survive about three times as much as the ones that go down. It
+compresses the promoted group toward its mean, which fixes the mean and costs the ordering.
+
+### Not the same numbers as 2026-08-26
+
+August's test-span figures were promoted +0.01153 [−0.01750, +0.03893] and established −0.00002.
+The tuning and sensitivity promoted deltas then were −0.032 and −0.008. The baseline itself has
+moved since: test promoted Brier 0.1580 then, 0.1613 here with the old deductions. Most likely
+cause: the 2026-11-18 cold-start correction, the main change to `fit_dixon_coles` since, which
+changes which promoted clubs are fitted rather than pinned. **Not isolated here.**
+
+The question this does not answer: whether the prior behaves differently on today's production,
+which carries the shots-on-target form term. That is a new arm, it reopens a closed line, and it
+would need its own pre-registration.
