@@ -9655,3 +9655,28 @@ made an uncovered market "neither a pass nor a failure", and
 Gate 4 takes the other reading of an absent result: a run without it "accepts nothing". The two are
 inconsistent, but it has never mattered. A gate-4 run is a test-span run, and the test span is
 always priced from 2019-20. Changing it amends the acceptance rule, so it waits for the owner.
+
+---
+
+## 2026-12-14 — RULE AMENDMENT: an unevaluable gate 2 now blocks acceptance
+
+**The owner's decision, made today.** Where the market prices no match in the pool, gate 2 is
+still reported as NOT EVALUABLE, and never as a failure. It now also blocks acceptance, the way a
+missing gate 4 always has: a gate that was not run has not been passed.
+
+Until today `gate_verdicts` accepted an arm whose gate 2 was `None`. That was the 2026-08-21 reading
+of "neither a pass nor a failure", and its test asserted it.
+
+The rule's own text in `config.yaml` now says so. Changed with it:
+- the verbatim copy in `tests/test_config.py`;
+- `compare.gate_verdicts`;
+- the gate test, renamed and inverted;
+- the gate-2 reason line, which now prints "not evaluable" instead of nothing.
+
+Frozen ledger files keep the rule text they were frozen with. New ones carry the amended text.
+
+**It changes no recorded verdict.** Of 42 saved verdicts in `output/` and `docs/`, two were accepted
+with gate 2 unevaluated: `dixon-coles` against `home-rate` in `output/backtest.json` (2026-08-21)
+and `output/backtest_sensitivity.json` (2026-08-17). Both come from the harness before the four-gate
+rule, carry only gates 1 and 2, and record the baseline, not an adoption. No four-gate verdict was
+ever accepted this way. `pl backtest` today never supplies gate 4, so it accepts nothing either way.
