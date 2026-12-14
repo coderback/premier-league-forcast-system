@@ -9338,3 +9338,32 @@ before them, but it is still only on the owner's computer.
 **Witnessed ledger to date: 25 of 36 scored fixtures**, all except 2026-12-01, 2026-12-02,
 2026-12-03 and Chelsea v Liverpool. Production is 0.0185 RPS ahead of bet365's Friday line on all
 36, and about 0.024 ahead on the 25 witnessed, both within two standard errors of zero.
+
+---
+
+## 2026-12-14 — LEDGER: an unpushed NOTES commit held back the 12-14 December round
+
+The scheduled check froze the 12-14 December round by itself at 17:16 UTC on Friday 11 December, the
+day before the first kickoff, and committed each file. It could not push them. The entry above was
+committed on 8 December (32ba990) and not pushed, and the check pushes only when every waiting file
+is a ledger file, so NOTES.md held the freezes back with it. All four commits were pushed together at
+17:10 UTC on Monday 14 December.
+
+| date | fixtures | frozen (UTC) | commit | witnessed? |
+|---|---|---|---|---|
+| Sat 12 Dec | 4 | 11 Dec 17:16:16 | 258ba22 | no |
+| Sun 13 Dec | 5 | 11 Dec 17:16:24 | 39c1768 | no |
+| Mon 14 Dec | 1 (Hull v Tottenham) | 11 Dec 17:16:32 | 37a45ba | only if it kicked off after 17:10 |
+
+**The nine 12-13 December fixtures are not independently witnessed**: all of them kicked off before
+the push. Monday matches usually start at 20:00, but no kickoff time for Hull v Tottenham is on record
+here yet; football-data's `Time` column will settle it once the result is published.
+
+**Witnessed ledger to date: 25 of 46 frozen fixtures, or 26 with Hull v Tottenham**, all except
+2026-12-01, 2026-12-02, 2026-12-03, Chelsea v Liverpool, 2026-12-12 and 2026-12-13. As before, the
+late fixtures stay in, `pl live --score` still counts them, and no file was edited. None of this
+round is scored yet.
+
+**Cause.** The rule that keeps the check from pushing anything but ledger files worked as written.
+What failed was a NOTES commit left unpushed from 8 December: a NOTES or code commit has to be pushed
+the day it is made, or the next freeze waits behind it.
