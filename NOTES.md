@@ -9996,3 +9996,96 @@ This is a recorded departure from the rule, not a retune that passed.
   A test confirms predict and the live freeze give the same home/draw/away for both market arms.
 - **First frozen round:** the next one. 2026-12-14 (Hull v Tottenham) was already frozen with
   `odds-ratings-ou`, and frozen files are never rewritten.
+
+---
+
+## 2026-12-14 — PRE-REGISTRATION: `odds-ratings-ou-close-rho`, the market-informed ratings forecasting the market's own draw
+
+Written and committed before the arm is built or any forecast of it is scored. Only prices have
+been read (`docs/plans/2026-12-14-odds-ratings-rho/prices_only.py`, git-ignored); no result.
+
+### Why
+
+The market-informed model forecasts with independent Poisson. Its rates are fitted to two numbers
+per earlier match: P(home) − P(away) and P(over 2.5). The draw price, the third number, is never
+used.
+
+Prices alone show the cost: in **every** season from 2002-03 to 2026-27, the model's draw, at the
+market's own rates, sits **1.4 to 2.2 points below the market's draw price**. The external audit
+(2026-12-14) found the same shortfall in the live files, 2.1 to 3.6 points per fixture.
+
+### The mechanism, and why it needs no new setting
+
+Dixon-Coles' rho moves `2·rho·λμ·e^-(λ+μ)` of probability from home and away into the draw, equal
+amounts from each. It touches only 0-0, 1-0, 0-1 and 1-1.
+- **P(home) − P(away) is unchanged exactly,** because the two moves are both `rho·λμ·e^-(λ+μ)`.
+- **P(over 2.5) is unchanged exactly,** because every cell touched has two goals or fewer.
+
+So rho leaves the two-market inversion, and every fitted rating, exactly as they are.
+
+Each match priced on both markets then gives its own rho in closed form:
+`rho_i = (D_market − D_independent) / (−2·λμ·e^-(λ+μ))`.
+- Per match, rho_i has a standard deviation of 0.03-0.06.
+- Its season means are −0.05 to −0.11, negative every season. The 2000s sit near −0.10, the
+  2020s near −0.06.
+
+### The arm
+
+`odds-ratings-ou-close` (incumbent, unchanged settings), plus:
+- **Rho:** the mean of rho_i over the same priced matches the ratings fit uses, with the same
+  30-day decay weights, re-estimated at every refit. It is the market's own draw, with the same
+  memory as everything else the model reads. **No value is chosen or searched.**
+- **Forecast:** the Dixon-Coles grid at that rho, clamped per match as production's is.
+- **No match priced on both markets in the lookback:** rho = 0, the incumbent exactly. This
+  happens only before 2002-03.
+
+Track: market-informed, `reads_match_prices=False`.
+
+### Stage 1: tuning-span falsifier
+
+**Pool:** 2002-03..2005-06, as for the earlier falsifiers. The incumbent is re-run with the same
+code, and is identical to `odds-ratings-ou` there, since no closing price exists.
+
+**Withdraw unless BOTH hold** (paired bootstrap against the incumbent):
+1. home/draw/away **log loss** delta < 0, with P(better) ≥ 0.5;
+2. RPS delta ≤ +0.0002.
+
+Reported, not gating:
+- forecast vs observed draw rate;
+- exact-score log loss;
+- over-2.5 Brier, which must be unchanged to grid precision; a difference above 1e-9 is a bug and
+  stops the run.
+
+### Stage 2: the full test, only if stage 1 passes
+
+It is a candidate to **replace `odds-ratings-ou-close`**. All three must hold:
+
+1. **The track's entry rule:** all four gates against production.
+   ```
+   pl compare --arms dc+sot-form,odds-ratings-ou-close-rho --family-size 1 --sensitivity --out gate_ocr_sens.json
+   pl compare --arms dc+sot-form,odds-ratings-ou-close-rho --family-size 1 --against-span output/gate_ocr_sens.json --out gate_ocr_test.json
+   ```
+2. **Better on home/draw/away log loss than the incumbent.**
+   - Test decade: a 95% interval excluding zero on the favourable side, or P(better) ≥ 0.95, with
+     the season-clustered interval quoted.
+   - Sensitivity decade: P(better) ≥ 0.5.
+3. **No harm on RPS against the incumbent:** delta ≤ +0.0002 on each decade.
+
+Log loss is the primary score here, not RPS. RPS barely registers a move of equal mass from home
+and away into the draw, which is why gate 1 against production stays on RPS: the arm must still
+earn its place on the rule's own score.
+
+**If all three pass:** it replaces the incumbent. Wiring keeps the inherited settings, as for the
+closing arm, since the arm adds no setting to retune.
+**If any fails:** the incumbent stays and the result is recorded.
+
+### Expectations, stated so they can be wrong
+
+- **Draw rate:** the forecast draw rises by about 1.8 points. On the tuning span that may
+  **overshoot** the observed rate. The audit found rho −0.05 matched the observed draw there, and
+  the prices imply about −0.09.
+- **Log loss vs the incumbent:** −0.0004 to −0.0008 on the test decade. About 60% that condition
+  2 passes on the test decade.
+- **RPS:** within ±0.00005 of the incumbent.
+- **Main risk:** the market's draw price is itself too high (draw over-pricing, a known
+  favourite-longshot cousin). The forecast would then copy that error at full strength.
