@@ -1742,8 +1742,9 @@ def gate_verdicts(
     Gate 2 — the delta against the market does not degrade. Where the market covers no match this
              is NOT EVALUABLE: not a failure, but not a pass either, so it blocks acceptance exactly
              as a missing gate 4 does (amended 2026-12-14; until then None let an arm through). The
-             sensitivity span has no market coverage before 2019/20 and every arm run there returns
-             None here.
+             gate benchmark, bet365's Friday line, prices both evaluation spans; the closing average
+             that gates an arm reading the match's own prices begins in 2019/20, so such an arm is
+             not evaluable on the sensitivity span.
     Gate 3 — Benjamini-Hochberg across this run's family of arms rejects the null for this arm.
              Reported since the first arm; binding since 2026-08-21, because `dc-copula` passed a
              rule that printed "BH rejects 0 of 3" beside its own acceptance.
@@ -1802,8 +1803,8 @@ def gate_verdicts(
             "gate1_by_season": _by_season_line(arm.vs_baseline_by_season),
             "gate2_vs_market": gate2,
             "gate2_reason": (
-                "not evaluable: the market priced no match in this pool, so nothing can be "
-                "accepted on this run" if gate2 is None else
+                f"not evaluable: {gate2_benchmark} priced no match in this pool, so nothing can "
+                "be accepted on this run" if gate2 is None else
                 f"arm gap {arm_gap['delta_rps']:+.5f} vs baseline gap "
                 f"{base_gap['delta_rps']:+.5f} to {gate2_benchmark}"
             ),

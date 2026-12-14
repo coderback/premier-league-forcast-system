@@ -297,3 +297,8 @@ def test_a_market_informed_forecast_flags_clubs_the_prices_barely_know() -> None
     assert notes["Hull"].startswith("almost no recent prices")
     assert "last priced 2026-01-13" in notes["Hull"]
     assert notes["Coventry"].startswith("no priced match")
+
+    # The same history with its dates as ISO strings, as a hand-built frame might carry them.
+    as_text = history.assign(date=history["date"].dt.strftime("%Y-%m-%d"))
+    assert _ratings_evidence(as_text, rates, barrier, cfg, ratings,
+                             ["Arsenal", "Hull", "Coventry"]) == notes

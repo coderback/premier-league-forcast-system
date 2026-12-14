@@ -1155,7 +1155,9 @@ def _ratings_evidence(train, rates, ref, cfg, ratings, clubs) -> dict[str, str]:
     dates = pd.to_datetime(train["date"])
     age = (pd.Timestamp(ref) - dates).dt.days.to_numpy(dtype=float)
     use = np.isfinite(rates).all(axis=1) & (age > 0) & (age <= oc.lookback_days)
-    priced = train.loc[use]
+    # The parsed dates travel with the rows, so `cold_start_bar` and the last-priced dates below
+    # never meet the raw column, which a caller may have passed as strings.
+    priced = train.loc[use].assign(date=dates.loc[use])
     effective: dict[str, float] = {}
     last_priced: dict[str, pd.Timestamp] = {}
     median = floor = 0.0

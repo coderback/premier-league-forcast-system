@@ -261,7 +261,8 @@ def test_an_unevaluable_market_gate_is_not_a_failure_and_still_blocks_acceptance
     report.arms[0].vs_market = report.arms[1].vs_market = None
     verdict = gate_verdicts(report, sensitivity=sens)["home-rate"]
     assert verdict["gate2_vs_market"] is None and verdict["accepted"] is False
-    assert verdict["gate2_reason"].startswith("not evaluable")
+    assert verdict["gate2_reason"].startswith("not evaluable: ")
+    assert "priced no match" in verdict["gate2_reason"]
 
 
 # --- the real corpus ------------------------------------------------------------------------------
