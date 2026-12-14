@@ -223,6 +223,30 @@ def test_a_failing_market_informed_arm_never_costs_the_production_freeze(cfg, tm
     assert "no priced match" in block["arm_errors"]["odds-ratings"]
 
 
+def test_each_arm_freezes_from_its_own_state(cfg, tmp_path: Path, monkeypatch) -> None:
+    """An arm's forecast must not depend on which arms were frozen before it.
+
+    The arms used to share one state dict, so `dixon-coles` warm-started from whatever fit
+    `dc+sot-form` had left behind. Here the first arm writes into its state and the second reports
+    whether it found anything there.
+    """
+    from plmodel.eval import compare
+
+    def _writer(ctx):
+        ctx.state["fit"] = "left behind"
+        return compare._REGISTRY["uniform"](ctx)
+
+    def _reader(ctx):
+        assert not ctx.state, f"arm started with another arm's state: {sorted(ctx.state)}"
+        return compare._REGISTRY["uniform"](ctx)
+
+    monkeypatch.setitem(compare._REGISTRY, "home-rate", _writer)
+    monkeypatch.setitem(compare._REGISTRY, "home-always", _reader)
+    _, block = freeze_matchday(_fixtures(), _history(), cfg, tmp_path,
+                               arm_names=["home-rate", "home-always"])
+    assert block["arms"] == ["home-rate", "home-always"]
+
+
 def test_the_market_informed_model_is_frozen_by_default() -> None:
     from plmodel.cli import build_parser
 

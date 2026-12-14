@@ -149,8 +149,11 @@ def freeze_matchday(
     specs = [ArmSpec.parse(name) for name in arm_names]
     forecasts: dict[str, np.ndarray] = {}
     arm_errors: dict[str, str] = {}
-    state: dict = {}
     for spec in specs:
+        # Each arm gets its own state, exactly as `run_arm` gives each arm its own walk. A shared
+        # dict let `dixon-coles` warm-start from the fit `dc+sot-form` had just left in
+        # `state["fit"]`, which moved its frozen forecasts by up to 0.0006 (2026-12-14).
+        state: dict = {}
         try:
             probs = np.asarray(
                 _REGISTRY[spec.forecaster](ArmContext(split, day, train, cfg, state)), dtype=float
