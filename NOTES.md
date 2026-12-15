@@ -10182,3 +10182,77 @@ their meaning.
   them, would be a new candidate, selected on the tuning span. The evaluation decades have now
   been seen for the market-draw idea, so a successor must justify itself on the tuning span alone.
   It must also beat this arm's tuning numbers, not just the incumbent's.
+
+---
+
+## 2026-12-15 — PRE-REGISTRATION: `odds-ratings-ou-close-slow`, the market ratings with a year's memory for the level and home advantage
+
+Written and committed before the arm is built or any forecast of it is scored. Only prices have
+been read; no result.
+
+### Why
+
+The external audit (2026-12-14) proposed fitting the league's goal level and home advantage with
+a 365-day half-life instead of the 30 days the team ratings use. It reported −0.00016 RPS on the
+tuning span. That is the audit's number, not reproduced.
+
+### What the prices already show
+
+- **2002-06, refits every fifth matchday:** between refits, the 30-day fit moves the level and the
+  home advantage by about 0.0075 in log terms; the 365-day fit moves them by 0.0015. That is under
+  1% in the rates either way.
+- **2020-21, empty stadiums:** the market's own home advantage, read at 30 days, fell from 0.25
+  (February 2020) to 0.13-0.15 (December 2020 to March 2021).
+  - At 365 days it stayed 0.06-0.07 higher all season.
+  - It then lagged the other way once crowds returned: 0.186-0.192 against 0.206-0.218 at 30 days
+    in 2021-22.
+  - The level lagged too: +0.135 against +0.210 in December 2020.
+- **So the slow memory buys a small noise reduction and pays for it whenever the league really
+  shifts.** The tuning span has no such shift and the test decade has the largest on record.
+
+### The arm
+
+`odds-ratings-ou-close`, unchanged, except how the level and home advantage are fitted:
+1. **Fit them at 365 days:** the same weighted least squares, the same lookback and ridge, at
+   `odds_ratings.level_half_life_days` = 365. Keep only those two numbers.
+2. **Fit the team terms at 30 days with those two held fixed,** attack and defence each constrained
+   to average zero over the clubs in the fit.
+   - The incumbent already lands on exactly that centring: with a free level and a ridge on the
+     teams, the ridge minimum puts both averages at zero.
+   - So at a level half-life of 30 days the arm **is** the incumbent, and a test holds it to that.
+
+365 is the audit's value. No other value is tried.
+
+### Stage 1: tuning-span falsifier
+
+**Pool:** 2002-03..2005-06, 1,520 matches, against the incumbent re-run with the same code.
+
+**Withdraw unless BOTH hold:**
+1. RPS delta < 0, with P(better) ≥ 0.5;
+2. over-2.5 Brier delta ≤ +0.0002, since the level sets the goal markets.
+
+### Stage 2: the full test, only if stage 1 passes
+
+A candidate to **replace `odds-ratings-ou-close`**. All three must hold:
+1. All four gates against production:
+   ```
+   pl compare --arms dc+sot-form,odds-ratings-ou-close-slow --family-size 1 --sensitivity --out gate_ocs_sens.json
+   pl compare --arms dc+sot-form,odds-ratings-ou-close-slow --family-size 1 --against-span output/gate_ocs_sens.json --out gate_ocs_test.json
+   ```
+2. **Better RPS than the incumbent.**
+   - Test decade: a 95% interval excluding zero on the favourable side, or P(better) ≥ 0.95, with
+     the season-clustered interval quoted.
+   - Sensitivity decade: P(better) ≥ 0.5.
+3. **No harm on over/under:** over-2.5 Brier delta ≤ +0.0002 on each decade.
+
+Per-season deltas are reported, with 2020-21 named.
+
+### Expectations, stated so they can be wrong
+
+- **Stage 1:** a delta within ±0.0001 of zero. About 50% that it passes, since P ≥ 0.5 is a coin
+  toss on an effect this small.
+- **Stage 2, if run:** about 10% that it passes. 2020-21 is the arm's worst season on the test
+  decade, by more than any other season.
+- If stage 1 passes on the audit's scale (−0.00016) and stage 2 fails on 2020-21, the lesson is
+  that **the tuning span cannot select a memory length for league-wide terms**, since it contains
+  no shift to punish a long one.
