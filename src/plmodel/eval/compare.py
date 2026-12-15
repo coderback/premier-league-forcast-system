@@ -983,6 +983,63 @@ def _dc_plus_sot(ctx: ArmContext) -> np.ndarray:
     return _pooled_channel_arm(ctx, channel_name="sot")
 
 
+@register("dc+sot-form+shots")
+def _dc_sot_form_shots(ctx: ArmContext) -> np.ndarray:
+    """Production pooled with a shots-on-target model on its OWN memory.
+
+    Arm 4's `dc+sot` fitted its channel at the goals model's half-life; the Pitcan reproduction had
+    already shown a shots model wants a far shorter one, so the short-memory channel was never
+    tested. Production's fit and forecast are exactly `dc+sot-form`'s; the channel is fitted at
+    `observation.channel_half_life_days`, and the pool weight is fitted online as Arm 4's was, on
+    earlier forecasts whose results have landed, pinned at zero until `min_pool_history` have.
+    Without shots history the arm IS production. Pre-registered 2026-12-15.
+    """
+    from plmodel.model.baselines import outcomes_of
+    from plmodel.model.channels import fit_channel_model, get_channel
+    from plmodel.reproduce.pooling import fit_pair_weight, log_pool
+
+    model = ctx.cfg.model
+    observation = model.seams.get("observation") or {}
+    half_life = observation.get("channel_half_life_days")
+    if half_life is None:
+        raise ValueError(
+            "dc+sot-form+shots needs observation.channel_half_life_days, chosen on the tuning span "
+            "from observation.channel_half_life_grid; it is not set"
+        )
+    production = _context_arm(ctx, terms=("sot_form",), mode="diff")
+    if not ctx.state.get("shots_fitted") or ctx.split.is_refit:
+        try:
+            ctx.state["shots_fit"] = fit_channel_model(
+                ctx.train, channel=get_channel("sot"), half_life_days=float(half_life),
+                ref_date=ctx.split.fit_barrier, max_goals=model.max_goals,
+                param_bounds=model.param_bounds, min_effective_share=model.min_effective_share,
+                max_iter=model.max_iter, warm_start=ctx.state.get("shots_fit"),
+            )
+        except ValueError:
+            ctx.state["shots_fit"] = None                   # no shots history yet: production alone
+        ctx.state["shots_fitted"] = True
+    shots = ctx.state.get("shots_fit")
+    if shots is None:
+        ctx.state.setdefault("weights", []).append(0.0)
+        return production
+    shots_probs = shots.predict_proba(ctx.test)
+
+    resolved = ctx.state.setdefault("resolved", [])
+    weight = 0.0
+    if resolved:
+        past_outcomes = np.concatenate([r[2] for r in resolved])
+        if len(past_outcomes) >= int(observation.get("min_pool_history", 0)):
+            weight = fit_pair_weight(
+                np.vstack([r[1] for r in resolved]), np.vstack([r[0] for r in resolved]),
+                past_outcomes, n_grid=int(observation.get("pool_weight_grid", 0)),
+            )["weight"]
+    ctx.state.setdefault("weights", []).append(float(weight))
+    resolved.append((production, shots_probs, outcomes_of(ctx.test)))
+    if weight == 0.0:
+        return production                                   # exactly production, not a renormalised copy
+    return log_pool([shots_probs, production], [weight, 1.0 - weight])
+
+
 @register("elo-dc")
 def _elo_dixon_coles(ctx: ArmContext) -> np.ndarray:
     """Dixon-Coles parameterised by one Elo rating difference — the single-scalar comparison.
