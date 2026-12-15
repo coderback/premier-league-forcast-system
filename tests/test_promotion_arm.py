@@ -1,8 +1,6 @@
 """`dc+sot-form+promo`: production with the promotion prior switched on (2026-12-15)."""
 from __future__ import annotations
 
-import dataclasses
-
 import numpy as np
 import pandas as pd
 import pytest

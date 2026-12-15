@@ -10496,7 +10496,9 @@ RPS delta by season:
 - **The short-memory channel is real on the test decade, and too weak for the instrument.**
   - −0.00050 is the largest RPS gain an independent arm has shown against `dc+sot-form`, larger
     than xG's −0.0004 against plain Dixon-Coles in Arm 4.
-  - Seven of nine free seasons favour it, and the market gap narrows by 0.0005.
+  - Six of nine free seasons favour it, and the market gap narrows by 0.0005. (Corrected
+    2026-12-15 by review: this first read seven. 2017-18, 2020-21 and 2022-23 to 2025-26 favour
+    it; 2018-19, 2019-20 and 2021-22 do not.)
   - It is under the four-gate minimum detectable effect of 0.0007-0.00095 (2026-11-17), so P 0.901
     is about what an effect this size returns.
 - **On 2006-16 it does nothing.** The pool rarely finds a use for the channel, which suggests the
@@ -10518,11 +10520,15 @@ RPS delta by season:
 - A shorter memory, or a fixed weight in place of the online one, would be a new candidate chosen
   after both decades were seen.
 - **The live ledger cannot test this arm as built.**
-  - Its weight is fitted from its own earlier forecasts within a walk. Every live freeze starts
-    each arm from empty state (`live.py:156`, the 2026-12-14 fix), so live the weight is always 0
-    and the arm freezes an exact copy of production.
-  - A live test needs a **fixed** weight, for example the test walk's final 0.27. That is a new
-    specification, and adopting it is the owner's call.
+  - Its weight is fitted from its own earlier forecasts within a walk, and every live freeze
+    starts each arm from empty state (`live.py:156`, the 2026-12-14 fix).
+  - **It would not even freeze.** Once the shots model fits, the arm records the outcomes of the
+    fixtures it forecasts (`outcomes_of(ctx.test)`), and that refuses rows without a result. So
+    `pl live --arms dc+sot-form+shots` would raise. (Corrected 2026-12-15 by review: this first
+    said the arm would freeze an exact copy of production.) It is not in `pl live`'s default arms,
+    so nothing live is affected.
+  - A live test needs a **fixed** weight, for example the test walk's final 0.27, and no outcome
+    bookkeeping. That is a new specification, and adopting it is the owner's call.
 
 **Pool weight (from the report's `blend` field; it is labelled `weight_on_gbm` because the
 summary code is shared):**
