@@ -96,7 +96,7 @@ def _grid_from_state(arm: str, state: dict, test: pd.DataFrame, train: pd.DataFr
 
     max_goals = cfg.model.max_goals
     if state.get("odds_fits") and arm in ("odds-ratings", "odds-ratings-ou", "odds-ratings-ou-close",
-                                          "odds-ratings-ou-close-rho"):
+                                          "odds-ratings-ou-close-rho", "odds-ratings-ou-close-slow"):
         return state["odds_fits"][-1].scoreline_grid(test, max_goals)
     # The latest fit the arm made: the Dixon-Coles family keeps it under "fit", and the dynamic and
     # per-parameter-decay arms append a wrapper to "fits" that exposes the same rates and rho.

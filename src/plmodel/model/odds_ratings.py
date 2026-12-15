@@ -316,6 +316,7 @@ def fit_odds_ratings(
     ridge: float,
     lookback_days: float,
     rho_obs: np.ndarray | None = None,
+    level_half_life_days: float | None = None,
 ) -> OddsRatings:
     """Weighted least squares of log implied rates on intercept, home advantage, attack, defence.
 
@@ -325,6 +326,12 @@ def fit_odds_ratings(
 
     ``rho_obs``, aligned with ``history`` (:func:`implied_rho`), sets the draw correction: its mean
     over the same rows with the same decay weights, or 0 where no row in the window has one.
+
+    ``level_half_life_days`` fits the level and home advantage at that half-life instead, then the
+    team terms at ``half_life_days`` with those two held fixed and attack and defence each
+    averaging zero. That is the centring the one-stage fit already lands on (with a free level, the
+    ridge minimum puts both averages at zero), so at ``level_half_life_days == half_life_days`` the
+    two-stage fit is the one-stage fit.
     """
     dates = pd.to_datetime(history["date"])
     ref = pd.Timestamp(ref_date)
@@ -360,13 +367,30 @@ def fit_odds_ratings(
     target = np.r_[np.log(rates[use, 0]), np.log(rates[use, 1])]
     w = np.r_[weight, weight]
 
-    penalty = np.sqrt(ridge) * np.eye(2 + 2 * n_teams)
-    penalty[0, 0] = penalty[1, 1] = 0.0                  # the level and home advantage are free
-    beta = np.linalg.lstsq(
-        np.vstack([design * w[:, None], penalty]),
-        np.r_[target * w, np.zeros(2 + 2 * n_teams)],
-        rcond=None,
-    )[0]
+    if level_half_life_days is not None:
+        slow = fit_odds_ratings(history, rates, ref_date=ref, half_life_days=level_half_life_days,
+                                ridge=ridge, lookback_days=lookback_days)
+        offset = np.r_[np.full(n, slow.intercept + slow.home_advantage), np.full(n, slow.intercept)]
+        # Attack and defence each average zero: both written in a centred basis of n_teams - 1.
+        centre = np.vstack([np.eye(n_teams - 1), -np.ones((1, n_teams - 1))])
+        basis = np.zeros((2 * n_teams, 2 * (n_teams - 1)))
+        basis[:n_teams, : n_teams - 1] = centre
+        basis[n_teams:, n_teams - 1:] = centre
+        teams_design = design[:, 2:] @ basis
+        z = np.linalg.lstsq(
+            np.vstack([teams_design * w[:, None], np.sqrt(ridge) * basis]),
+            np.r_[(target - offset) * w, np.zeros(2 * n_teams)],
+            rcond=None,
+        )[0]
+        beta = np.r_[slow.intercept, slow.home_advantage, basis @ z]
+    else:
+        penalty = np.sqrt(ridge) * np.eye(2 + 2 * n_teams)
+        penalty[0, 0] = penalty[1, 1] = 0.0              # the level and home advantage are free
+        beta = np.linalg.lstsq(
+            np.vstack([design * w[:, None], penalty]),
+            np.r_[target * w, np.zeros(2 + 2 * n_teams)],
+            rcond=None,
+        )[0]
     return OddsRatings(
         teams=teams,
         intercept=float(beta[0]),

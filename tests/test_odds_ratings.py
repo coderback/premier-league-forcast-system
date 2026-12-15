@@ -337,3 +337,54 @@ def test_the_draw_arm_moves_only_the_draw_and_never_reads_a_later_price(cfg) -> 
     poisoned.loc[last, ["AvgCH", "AvgCD", "AvgCA"]] = [1.05, 3.0, 30.0]
     dirty, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-rho"), poisoned, splits, cfg)
     np.testing.assert_array_equal(clean, dirty)
+
+
+# --- a year's memory for the level and home advantage (`odds-ratings-ou-close-slow`) -------------
+
+def _drifting_league() -> pd.DataFrame:
+    """The six-club league over two seasons, with the home advantage falling halfway through."""
+    history, _ = _league(n_rounds=120)
+    late = history["date"] > history["date"].iloc[len(history) // 2]
+    history.loc[late, "lam"] *= np.exp(-0.15)
+    return history
+
+
+def test_a_level_memory_equal_to_the_team_memory_is_the_one_stage_fit() -> None:
+    history = _drifting_league()
+    rates = history[["lam", "mu"]].to_numpy()
+    kw = dict(ref_date=history["date"].max() + pd.Timedelta(days=1), half_life_days=30.0,
+              ridge=0.05, lookback_days=1500.0)
+    one = fit_odds_ratings(history, rates, **kw)
+    two = fit_odds_ratings(history, rates, level_half_life_days=30.0, **kw)
+    for field in ("intercept", "home_advantage"):
+        assert getattr(two, field) == pytest.approx(getattr(one, field), abs=1e-10)
+    np.testing.assert_allclose(two.attack, one.attack, atol=1e-10)
+    np.testing.assert_allclose(two.defence, one.defence, atol=1e-10)
+
+
+def test_the_slow_fit_takes_its_league_terms_from_the_long_memory() -> None:
+    history = _drifting_league()
+    rates = history[["lam", "mu"]].to_numpy()
+    kw = dict(ref_date=history["date"].max() + pd.Timedelta(days=1), ridge=0.05, lookback_days=1500.0)
+    slow = fit_odds_ratings(history, rates, half_life_days=30.0, level_half_life_days=365.0, **kw)
+    year = fit_odds_ratings(history, rates, half_life_days=365.0, **kw)
+    month = fit_odds_ratings(history, rates, half_life_days=30.0, **kw)
+    assert slow.home_advantage == year.home_advantage and slow.intercept == year.intercept
+    assert slow.home_advantage > month.home_advantage + 0.02            # it lags the fall
+    assert abs(slow.attack.mean()) < 1e-12 and abs(slow.defence.mean()) < 1e-12
+
+
+def test_the_slow_arm_never_reads_a_later_price(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, arm_track, run_arm
+
+    matches = _priced_league(with_close=True)
+    splits = walk_forward(matches, min_train_matches=4)
+    clean, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-slow"), matches, splits, cfg)
+    poisoned = matches.copy()
+    last = poisoned["date"] == poisoned["date"].max()
+    poisoned.loc[last, ["AvgCH", "AvgCD", "AvgCA", "AvgC>2.5", "AvgC<2.5"]] = [1.05, 15.0, 30.0, 1.01, 20.0]
+    dirty, _ = run_arm(ArmSpec.parse("odds-ratings-ou-close-slow"), poisoned, splits, cfg)
+    np.testing.assert_array_equal(clean, dirty)
+    track = arm_track("odds-ratings-ou-close-slow")
+    assert track.track == "market-informed" and track.reads_match_prices is False

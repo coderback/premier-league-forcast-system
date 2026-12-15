@@ -230,6 +230,7 @@ class OddsRatingsConfig:
     families: tuple[str, ...]
     closing_families: tuple[str, ...]
     half_life_days: float
+    level_half_life_days: float
     ridge: float
     lookback_days: float
     inversion_tolerance: float
@@ -451,7 +452,8 @@ def load_config(path: Path | str | None = None) -> Config:
         raise ConfigError(f"config.yaml goal_markets section missing: {missing_gm}")
 
     orr = _section(raw, "odds_ratings")
-    missing_orr = [k for k in ("families", "closing_families", "half_life_days", "ridge",
+    missing_orr = [k for k in ("families", "closing_families", "half_life_days",
+                                         "level_half_life_days", "ridge",
                                          "lookback_days",
                                          "inversion_tolerance", "inversion_max_iter") if k not in orr]
     if missing_orr:
@@ -534,6 +536,7 @@ def load_config(path: Path | str | None = None) -> Config:
             families=tuple(str(f) for f in orr["families"]),
             closing_families=tuple(str(f) for f in orr["closing_families"]),
             half_life_days=float(orr["half_life_days"]),
+            level_half_life_days=float(orr["level_half_life_days"]),
             ridge=float(orr["ridge"]),
             lookback_days=float(orr["lookback_days"]),
             inversion_tolerance=float(orr["inversion_tolerance"]),

@@ -493,7 +493,7 @@ def test_the_season_clustered_interval_is_wider_when_the_gain_comes_in_season_bl
 # The arms that read bookmaker prices. Anything else registering on the market-informed track, or
 # anything here drifting off it, is a change to this list made on purpose.
 MARKET_INFORMED_ARMS = {"odds-ratings", "odds-ratings-ou", "odds-ratings-ou-close",
-                        "odds-ratings-ou-close-rho"}
+                        "odds-ratings-ou-close-rho", "odds-ratings-ou-close-slow"}
 
 
 def test_only_the_named_arms_are_market_informed() -> None:

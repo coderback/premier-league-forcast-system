@@ -741,6 +741,10 @@ odds_ratings:
   # SELECTED on the tuning span (2002-03..2005-06) from {15, 30, 60}, a grid fixed in advance:
   # RPS 0.19932 / 0.19859 / 0.19875. Interior. See NOTES.md, 2026-11-18.
   half_life_days: 30
+  # `odds-ratings-ou-close-slow` only: the half-life its league level and home advantage are fitted
+  # at, the team terms keeping the 30 days above. The external audit's value (2026-12-14), not
+  # searched. Pre-registered 2026-12-15 (NOTES.md).
+  level_half_life_days: 365
   # Not tuned: the independent review's value, kept as the falsifier ran it. Penalises team terms
   # only, so a club with few priced matches sits near the league average rather than wherever its
   # two or three prices put it.

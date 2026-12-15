@@ -801,8 +801,18 @@ def _odds_ratings_ou_close_rho(ctx: ArmContext) -> np.ndarray:
     return _odds_ratings_arm(ctx, use_over_under=True, closing=True, draw=True)
 
 
+@register("odds-ratings-ou-close-slow", track=TRACK_MARKET_INFORMED)
+def _odds_ratings_ou_close_slow(ctx: ArmContext) -> np.ndarray:
+    """`odds-ratings-ou-close` with a year's memory for the league level and home advantage.
+
+    The two league-wide terms are fitted at `odds_ratings.level_half_life_days`, the team terms at
+    the usual 30 days with those held fixed. Pre-registered 2026-12-15.
+    """
+    return _odds_ratings_arm(ctx, use_over_under=True, closing=True, slow=True)
+
+
 def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = False,
-                      draw: bool = False) -> np.ndarray:
+                      draw: bool = False, slow: bool = False) -> np.ndarray:
     """Shared body of the odds-ratings arms.
 
     Prices are de-vigged and inverted once per walk, over the walk's whole frame, because doing it
@@ -844,6 +854,7 @@ def _odds_ratings_arm(ctx: ArmContext, *, use_over_under: bool, closing: bool = 
     ratings = fit_odds_ratings(
         ctx.train, rates, ref_date=ctx.split.barrier, half_life_days=oc.half_life_days,
         ridge=oc.ridge, lookback_days=oc.lookback_days, rho_obs=rho_obs,
+        level_half_life_days=oc.level_half_life_days if slow else None,
     )
     ctx.state.setdefault("odds_fits", []).append(ratings)
     return ratings.predict_proba(ctx.test, ctx.cfg.model.max_goals)
