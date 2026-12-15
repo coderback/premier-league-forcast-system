@@ -10613,3 +10613,70 @@ recorded; it would need its own re-test.
 - **Rule 1:** about 35% that it resolves. It sat 6e-5 short, and production's shots form may already
   hold part of what the prior adds for returning clubs.
 - **Stage 2, if reached:** about 25% that gate 1 passes.
+
+---
+
+## 2026-12-15 — RESULT, stage 1: the promotion prior on production stops at its pre-flight again; the line stays closed
+
+Run as pre-registered (9292688) against code committed before the run (6b361c0). Tuning span,
+3,800 matches; 1,080 of them involve a promoted club. Script and output in
+`docs/plans/2026-12-15-promotion-prior/` (git-ignored).
+
+Production: RPS 0.20373, log loss 1.00529.
+
+| shrinkage | RPS | delta | promoted fixtures | established only | log loss |
+|---|---|---|---|---|---|
+| 0 (the pin alone) | 0.20356 | −0.00017 | −0.00059 | 0 exactly | 1.00475 |
+| 4 | 0.20339 | −0.00034 | −0.00121 | +0.00001 | 1.00406 |
+| **16** | **0.20331** | **−0.00042** | −0.00153 | +0.00002 | 1.00367 |
+| 64 | 0.20348 | −0.00024 | −0.00098 | +0.00005 | 1.00413 |
+
+- **Selected: 16,** the lowest RPS, the same interior optimum as Arm 11.
+- **Rule 1: UNRESOLVED.** −0.00042, season-clustered 95% CI [−0.00117, +0.00033], P 0.865. By
+  match the interval is [−0.00110, +0.00025]. It misses by 0.00033, five times Arm 11's 0.00006
+  miss. **The arm stops before the gate,** as registered. No evaluation decade was walked, so the
+  multiplicity family is unchanged.
+
+RPS delta by season, in units of 1e-5:
+
+| shrinkage | 96-97 | 97-98 | 98-99 | 99-00 | 00-01 | 01-02 | 02-03 | 03-04 | 04-05 | 05-06 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | +29 | −126 | +53 | −250 | −23 | +108 | −14 | −34 | −67 | +157 |
+| 16 | −27 | −258 | −25 | −190 | +105 | −23 | −9 | −82 | −92 | +181 |
+
+At shrinkage 16, 8 of 10 seasons favour the arm, but 2005-06 and 2000-01 go the other way by
+enough to keep the interval open.
+
+### What it says
+
+1. **The cold-start fix woke the pin.** At shrinkage 0, scoring the pinned clubs at the promoted
+   prior gains −0.00017. Arm 11 measured 4e-5. That is four times as much, all of it in promoted
+   fixtures, and exactly 0 elsewhere. Exposure grew 1.5×, so the pin also does more per fixture
+   now: under the old bar a club was released to a noisy fit before the pin could matter.
+2. **On production, the total is smaller than on plain Dixon-Coles:** −0.00042 against Arm 11's
+   −0.00059. The penalty site lost more than the pin gained. Production's stale shots form already
+   carries part of what the prior said about returning clubs (compare the `dc+sot-form+e1` and
+   `-recent` entries). That reading is plausible and was not tested separately.
+3. **Arm 12's falsifier pattern holds again.** The whole gain sits in promoted fixtures
+   (−0.00153), and established fixtures get slightly worse at every strength. The prior is a
+   promoted-club correction and nothing else.
+
+### Prediction scoring
+
+| prediction | outcome |
+|---|---|
+| shrinkage 0, about −0.00006 | **wrong in size:** −0.00017, about three times larger |
+| 16 selected | **right** |
+| delta −0.0006 to −0.0008 | **wrong:** −0.00042 |
+| about 35% that rule 1 resolves | it did not, by a wide margin |
+
+### Status
+
+- `model.seams.promotion.enabled` stays **false**, and production stays `dc+sot-form`.
+- The `dc+sot-form+promo` arm stays registered.
+- The CLOSED-LINES row is amended, and the re-entry condition is unchanged: materially more data,
+  or a mechanism with a larger effect.
+- **This closes the audit's P2 list:**
+  - the closing-price market model is accepted and live;
+  - the market's draw rate, a slow level and home advantage, the short-memory shots channel, and
+    this prior are each rejected or stopped.
