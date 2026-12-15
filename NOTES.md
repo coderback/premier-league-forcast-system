@@ -10256,3 +10256,27 @@ Per-season deltas are reported, with 2020-21 named.
 - If stage 1 passes on the audit's scale (−0.00016) and stage 2 fails on 2020-21, the lesson is
   that **the tuning span cannot select a memory length for league-wide terms**, since it contains
   no shift to punish a long one.
+
+---
+
+## 2026-12-15 — RESULT, stage 1: `odds-ratings-ou-close-slow` passes its tuning-span falsifier, at the audit's scale
+
+Run as pre-registered (518a4e0) against code committed before the run (421069a). Pool: 2002-03..2005-06,
+1,520 matches. Script and output in `docs/plans/2026-12-15-odds-ratings-slow/` (git-ignored).
+
+| | incumbent | arm | delta | 95% CI | P(better) |
+|---|---|---|---|---|---|
+| RPS | 0.198517 | 0.198318 | **−0.00020** | [−0.00057, +0.00017] | **0.862** |
+| log loss (reported) | 0.98137 | 0.98073 | −0.00064 | [−0.00175, +0.00049] | 0.873 |
+| over-2.5 Brier | 0.248428 | 0.248468 | **+0.00004** | [−0.00020, +0.00030] | 0.386 |
+
+- **By season, RPS:** 2002-03 −0.00075, 2003-04 +0.00024, 2004-05 −0.00009, 2005-06 −0.00019.
+- **Home share:** forecast 46.6% → **47.3%**, against **47.3%** observed. The arm corrects a small
+  bias in the home share, not only noise.
+
+### Verdict and scoring
+
+- **Falsifier: PASS.** RPS delta < 0 at P 0.862, and over-2.5 Brier within +0.0002.
+- **Prediction "within ±0.0001 of zero": wrong.** −0.00020, the audit's scale. The log-loss gain
+  matches the audit's figure exactly.
+- **Stage 2 runs as registered.**
