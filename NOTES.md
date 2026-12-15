@@ -10414,3 +10414,46 @@ requires, and nothing is wired before it.
 - **The 2013-14 shots-definition break:** a 180-day memory forgets it within a season, so the test
   decade should not suffer from it. The level shift lands in the channel's own scale, which the
   finishing factor absorbs.
+
+---
+
+## 2026-12-15 — RESULT, stage 1: the shots channel's memory is 90 days, and `dc+sot-form+shots` passes its tuning-span falsifier
+
+Run as pre-registered (4681bc1) against code committed before the run (36d7b2b). Tuning span,
+3,800 matches. Script and output in `docs/plans/2026-12-15-shots-channel/` (git-ignored).
+
+**One false start, recorded:** the first attempt was named `select.py`. That shadows Python's
+`select` module, so it died loading the corpus before any forecast was made. It was renamed
+`choose_memory.py` and re-run unchanged.
+
+| memory | RPS | delta vs production | 95% CI | P(better) | log-loss delta | weight: mean / max |
+|---|---|---|---|---|---|---|
+| **90 days** | **0.20358** | **−0.00015** | [−0.00040, +0.00009] | **0.888** | −0.00045 (P 0.869) | 0.080 / 0.243 |
+| 180 days | 0.20362 | −0.00011 | [−0.00030, +0.00009] | 0.864 | −0.00031 (P 0.827) | 0.074 / 0.217 |
+| 365 days | 0.20377 | +0.00005 | [−0.00011, +0.00020] | 0.269 | +0.00012 (P 0.310) | 0.049 / 0.162 |
+
+Production: RPS 0.20373, log loss 1.00529.
+
+- **Mean weight:** over all barriers. It is non-zero on 49% of them, from 2001-02 on, once a season
+  of shots forecasts has resolved. Among those it averages about 0.16.
+- **90 days, RPS delta by season:**
+
+  | 2001-02 | 2002-03 | 2003-04 | 2004-05 | 2005-06 |
+  |---|---|---|---|---|
+  | +0.00003 | −0.00073 | −0.00081 | −0.00108 | **+0.00107** |
+
+### Verdict and scoring
+
+- **Selected: 90 days,** the lowest RPS, now in config as `observation.channel_half_life_days`.
+- **Falsifier: PASS.** −0.00015 at P 0.888.
+- **Shorter memory is better at every step,** the reproduction's direction. **90 is the edge of
+  the grid,** so the best memory may be shorter. The grid was fixed in advance and is not
+  extended after seeing this.
+
+| prediction | outcome |
+|---|---|
+| 180 days selected | **wrong:** 90 |
+| weight 0.15-0.35 | **right** among weighted barriers (about 0.16), max 0.24 |
+| stage 1 passes, about 65% | **right** |
+
+**Stage 2 runs as registered.**

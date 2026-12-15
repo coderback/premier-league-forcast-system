@@ -364,9 +364,10 @@ model:
       # fitted its channel at the goals model's 730 days, though the Pitcan reproduction had shown a
       # shots model wants a far shorter one. Chosen on the tuning span from this grid, fixed before
       # either decade is walked; null until then, and the arm refuses to run. Pre-registered
-      # 2026-12-15 (NOTES.md).
+      # 2026-12-15 (NOTES.md). SELECTED on the tuning span: RPS 0.20358 / 0.20362 / 0.20377 for
+      # 90 / 180 / 365 against production's 0.20373. 90 is the grid's edge; see NOTES.md.
       channel_half_life_grid: [90, 180, 365]
-      channel_half_life_days: null
+      channel_half_life_days: 90
     # Blend with a gradient-boosted per-team goals regressor (the Groll hybrid). `enabled: false`
     # is off, and off means the production model never imports lightgbm at all.
     #
