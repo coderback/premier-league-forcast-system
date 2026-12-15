@@ -10280,3 +10280,68 @@ Run as pre-registered (518a4e0) against code committed before the run (421069a).
 - **Prediction "within ±0.0001 of zero": wrong.** −0.00020, the audit's scale. The log-loss gain
   matches the audit's figure exactly.
 - **Stage 2 runs as registered.**
+
+---
+
+## 2026-12-15 — RESULT, stage 2: `odds-ratings-ou-close-slow` FAILS on the test decade, sunk by 2020-21; the incumbent stays
+
+Run as pre-registered (518a4e0) against code committed before the run (421069a), the three runs in
+sequence. Reports:
+- `output/gate_ocs_{sens,test}.json`;
+- `docs/plans/2026-12-15-odds-ratings-slow/versus_incumbent.json` (git-ignored).
+
+### Condition 1: all four gates against production — pass
+
+| | test decade | sensitivity decade |
+|---|---|---|
+| gate 1 | pass, by season [−0.00436, −0.00078], 7/10 seasons | P(better) 0.905 |
+| gate 2: gap to bet365 Friday | +0.00155 (incumbent +0.00143) | |
+| gates 3 and 4 | pass, BH p 0.0006; sensitivity P 0.905 | |
+
+### Condition 2: better RPS than `odds-ratings-ou-close` — FAIL
+
+| | RPS delta | 95% CI | P(better) | by season | seasons favouring |
+|---|---|---|---|---|---|
+| **test decade** | **+0.00012** | [−0.00013, +0.00038] | **0.183** (bar 0.95) | [−0.00026, +0.00067] | 7/10 |
+| sensitivity decade | −0.00002 | [−0.00013, +0.00008] | 0.658 (bar 0.5) | [−0.00009, +0.00005] | 6/10 |
+
+Test decade, RPS delta by season:
+
+| season | delta | | season | delta |
+|---|---|---|---|---|
+| 2016-17 | −0.00050 | | 2021-22 | −0.00041 |
+| 2017-18 | +0.00008 | | 2022-23 | +0.00036 |
+| 2018-19 | −0.00012 | | 2023-24 | −0.00001 |
+| 2019-20 | −0.00036 | | 2024-25 | −0.00023 |
+| **2020-21** | **+0.00244** | | 2025-26 | −0.00007 |
+
+### Condition 3: no harm on over/under — pass
+
+| | over-2.5 Brier delta |
+|---|---|
+| test decade | −0.00002 |
+| sensitivity decade | −0.00005 |
+
+Log loss (reported): test +0.00039 (P 0.17), sensitivity −0.00007.
+
+### Verdict
+
+**Not accepted; `odds-ratings-ou-close` stays.** The arm stays registered.
+
+### Prediction scoring
+
+| prediction | outcome |
+|---|---|
+| about 10% to pass stage 2 | **right:** it failed |
+| 2020-21 the worst season by more than any other | **right:** +0.00244 against a next-worst of +0.00036 |
+| the tuning span cannot select a memory length for league-wide terms | **confirmed** |
+
+On 2002-06 the long memory gained the audit's −0.00020. In the decade that contains a real shift
+it lost, and the year that shift lasted outweighed the small gains of the other nine.
+
+### Re-entry
+
+- A long memory that resets at a known break (empty stadiums) would be a new candidate. It would
+  be chosen after seeing this decade, so it could not be tested on the evaluation spans honestly.
+- Outside a shift the measured gain is about −0.0001 a season, which is not worth an arm.
+- **Closed.**
