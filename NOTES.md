@@ -10535,3 +10535,81 @@ summary code is shared):**
 | barriers with weight above 0.05 | 91% | |
 
 The pool leaned on the channel far more in the modern decade than on the tuning span.
+
+---
+
+## 2026-12-15 — PRE-REGISTRATION: re-opening the promotion prior on production, after the cold-start fix (`dc+sot-form+promo`)
+
+Written and committed before the arm is built or any forecast of it is scored. The only thing
+computed is exposure: fixture counts, with no results read.
+
+### Why re-open a closed line
+
+**Arm 11 (2026-08-25) stopped at its pre-flight.** Its promotion prior, shrinkage 16 against the
+seam off, gained −0.000591 on the tuning span, season-clustered 95% CI [−0.001296, +0.000064]. That
+missed by 6e-5. It also found **"Site A is inert"**: the pin moved RPS by 4e-5, because the pinned
+clubs "do not appear often enough in the scored pool".
+
+The external audit (2026-12-14) pointed out that Arm 11 ran before two changes:
+- **The 2026-11-18 cold-start fix.** Arm 11's bar was the broken one, 2.3-8.9 effective matches
+  instead of the intended ~15. So a promoted club was fitted, noisily, after a handful of matches,
+  where it is now held at the league average far longer. Site A replaces exactly that default.
+- **The production model.** Arm 11 sat on plain Dixon-Coles. Production is now `dc+sot-form`, which
+  already carries a promoted club's stale top-flight shots form.
+
+**Exposure, counted without results** (`docs/plans/2026-12-15-promotion-prior/pinned_exposure.py`).
+Scored fixtures involving a pinned or unseen club:
+
+| span | rule Arm 11 ran under | corrected rule |
+|---|---|---|
+| tuning | 136 of 3,800 (3.6%) | **199 (5.2%)** |
+| sensitivity | 79 (2.1%) | **244 (6.4%)** |
+| test | 36 (0.9%) | **156 (4.1%)** |
+
+**The pin's reach grew 1.5× on the tuning span and 4.5× on the test decade.** Scaled by exposure
+alone, Site A is still worth only about −0.00006 on the tuning span, but Arm 11 missed by 6e-5.
+
+**General shrinkage (Arm 12) is NOT re-opened.** It closed because its whole gain sat in promoted
+fixtures, and +0.000056 on everything else. The cold-start fix does not change that, and it pins
+the thin-data clubs that general shrinkage would have reached.
+
+### The arm
+
+`dc+sot-form+promo`: production (`dc+sot-form`, through the same `_context_arm`) with the promotion
+seam switched on.
+- **Site A:** unidentified clubs are scored at the promoted-club prior, not at the league average.
+- **Site B:** fitted promoted clubs are ridged toward the prior.
+- **The prior** is estimated per barrier from training rows, E0 only, exactly as in Arm 11.
+- **Where fewer than `min_prior_clubs` promoted clubs are in the window,** the arm is production
+  exactly.
+
+### Stage 1: Arm 11's own pre-flight, on the tuning span
+
+**Grid, fixed now:** shrinkage 0 (Site A alone), 4, 16 and 64. These are Arm 11's points around its
+optimum.
+- **Selection:** the lowest tuning RPS.
+- **Rule 1, as Arm 11 applied it:** the selected value against production, season-clustered 95%
+  interval. **It must exclude zero on the favourable side, or the arm stops** and the line stays
+  closed with these numbers added.
+- **Reported:** every grid point's delta; RPS split into fixtures involving a promoted club versus
+  established only, as Arm 12's falsifier did.
+
+### Stage 2, only if rule 1 resolves
+
+The four gates against production, family of 1:
+```
+pl compare --arms dc+sot-form,dc+sot-form+promo --family-size 1 --sensitivity --out gate_promo_sens.json
+pl compare --arms dc+sot-form,dc+sot-form+promo --family-size 1 --against-span output/gate_promo_sens.json --out gate_promo_test.json
+```
+
+**If accepted:** production changes, which is the owner's decision. The season simulator's own
+rejection of the prior (2026-08-26, re-run 2026-12-14) is a separate instrument and stays
+recorded; it would need its own re-test.
+
+### Expectations, stated so they can be wrong
+
+- **Shrinkage 0 (Site A alone):** about −0.00006, no longer inert but still small.
+- **Selected value:** 16 again. Delta −0.0006 to −0.0008.
+- **Rule 1:** about 35% that it resolves. It sat 6e-5 short, and production's shots form may already
+  hold part of what the prior adds for returning clubs.
+- **Stage 2, if reached:** about 25% that gate 1 passes.
