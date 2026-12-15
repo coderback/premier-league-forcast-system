@@ -669,7 +669,8 @@ def _dc_weibull_copula(ctx: ArmContext) -> np.ndarray:
 
 
 def _context_arm(
-    ctx: "ArmContext", *, terms: tuple[str, ...], mode: str, with_e1: bool = False
+    ctx: "ArmContext", *, terms: tuple[str, ...], mode: str, with_e1: bool = False,
+    promotion: bool = False,
 ) -> np.ndarray:
     """Shared body for the match-context arms.
 
@@ -718,6 +719,7 @@ def _context_arm(
             max_iter=model.max_iter,
             covariates=spec,
             cov_division=ctx.cfg.backtest.prediction_division,
+            promotion=model.promotion_spec(enabled=True) if promotion else None,
         )
         ctx.state["fit"] = previous
         ctx.state.setdefault("fits", []).append(previous)
@@ -755,6 +757,18 @@ def _dc_sot_form(ctx: ArmContext) -> np.ndarray:
     production model's and shots can only add what they have not already absorbed.
     """
     return _context_arm(ctx, terms=("sot_form",), mode="diff")
+
+
+@register("dc+sot-form+promo")
+def _dc_sot_form_promo(ctx: ArmContext) -> np.ndarray:
+    """Production with the promotion prior switched on.
+
+    Arm 11 ran the prior on plain Dixon-Coles under the cold-start bar as it was before 2026-11-18,
+    which pinned clubs for 2.3-8.9 effective matches instead of ~15, and found the pin inert. With
+    the bar restored, the pin touches 1.5x (tuning) to 4.5x (test) as many fixtures. Same body as
+    production, so the prior is the only difference. Pre-registered 2026-12-15.
+    """
+    return _context_arm(ctx, terms=("sot_form",), mode="diff", promotion=True)
 
 
 @register("odds-ratings", track=TRACK_MARKET_INFORMED)
