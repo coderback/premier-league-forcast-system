@@ -10345,3 +10345,72 @@ it lost, and the year that shift lasted outweighed the small gains of the other 
   be chosen after seeing this decade, so it could not be tested on the evaluation spans honestly.
 - Outside a shift the measured gain is about −0.0001 a season, which is not worth an arm.
 - **Closed.**
+
+---
+
+## 2026-12-15 — PRE-REGISTRATION: `dc+sot-form+shots`, production pooled with a shots model on its own short memory
+
+Written and committed before the arm is built or any forecast of it is scored.
+
+### Why
+
+- **2026-08-17, the Pitcan reproduction:** a shots-on-target model improves steadily as its memory
+  shortens: RPS 0.2020 at 1,460 days, 0.2000 at 730, 0.1985 at 365, 0.1975 at 180. NOTES then
+  wrote that "a second observation channel must get its own decay rate". That table was measured on
+  2013-19, which overlaps both evaluation decades, so it can motivate the arm but cannot choose its
+  memory.
+- **Arm 4 (2026-08-18) never did that.** `_pooled_channel_arm` fits the channel at
+  `model.decay_half_life_days`, the goals model's 730 days (`compare.py:936`). Its `dc+sot` pool
+  earned weight 0.103 and changed nothing. The external audit (2026-12-14) found the same.
+- **So the short-memory shots channel has never been tested.** Production now carries a 20-match
+  raw shots differential, which is short-memory shots information already. The question is whether
+  a full shots ratings model adds anything beside it: one that adjusts for opponent and venue and
+  has its own memory.
+
+### The arm
+
+- **Production (`dc+sot-form`), logarithmically pooled with the shots-on-target channel model**
+  (`model/channels.py`). The channel model is fitted at `observation.channel_half_life_days`. It
+  forecasts goals through a league-wide finishing factor, as Arm 4 did.
+- **The pool weight** is fitted online exactly as Arm 4's was: at each barrier it minimises log
+  loss over every earlier forecast whose result has landed, and it is pinned at 0 until 380 have.
+- **Without shots history:** the arm is production exactly.
+- Production's fit and forecast are untouched. Only the pool is added.
+
+### Stage 1: choose the memory on the tuning span, and a falsifier
+
+**Grid, fixed now:** 90, 180 and 365 days. Each runs the arm over the tuning span, 1996-97..2005-06.
+Shots begin in 2000-01 and the weight needs a season of resolved forecasts, so only about 2001-02
+on can differ from production.
+
+- **Selection:** the lowest tuning-span RPS among the three. That value goes into config and is
+  committed before stage 2.
+- **Falsifier, on the selected value:** withdraw unless RPS delta against production < 0 with
+  P(better) ≥ 0.5.
+- **Reported:** log loss, the mean and range of the pool weight, and the same for all three
+  memories.
+
+### Stage 2: the full test, only if stage 1 passes
+
+A candidate to replace production, so the acceptance rule in full:
+```
+pl compare --arms dc+sot-form,dc+sot-form+shots --family-size 1 --sensitivity --out gate_shots_sens.json
+pl compare --arms dc+sot-form,dc+sot-form+shots --family-size 1 --against-span output/gate_shots_sens.json --out gate_shots_test.json
+```
+Family of 1: the memory is selected on the tuning span, as every earlier retune grid was.
+
+**If it passes:** production changes. That is the owner's decision, with the retune the rule
+requires, and nothing is wired before it.
+**If it fails:** recorded, and the arm stays registered.
+
+### Expectations, stated so they can be wrong
+
+- **Selection:** 180 days, the reproduction's value.
+- **Pool weight:** 0.15 to 0.35, between Arm 4's 0.10 for shots and its 0.46 for xG.
+- **Stage 1:** passes, about 65%.
+- **Stage 2:** test-decade RPS −0.0002 against production; about 15% to pass gate 1. The four-gate
+  minimum detectable effect against `dc+sot-form` is 0.0007 to 0.00095 (2026-11-17), and xG, a
+  stronger channel than this, earned −0.0004.
+- **The 2013-14 shots-definition break:** a 180-day memory forgets it within a season, so the test
+  decade should not suffer from it. The level shift lands in the channel's own scale, which the
+  finishing factor absorbs.
