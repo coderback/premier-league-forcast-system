@@ -10457,3 +10457,81 @@ Production: RPS 0.20373, log loss 1.00529.
 | stage 1 passes, about 65% | **right** |
 
 **Stage 2 runs as registered.**
+
+---
+
+## 2026-12-15 — RESULT, stage 2: `dc+sot-form+shots` REJECTS — gate 1 P 0.901 on the test decade; production stays `dc+sot-form`
+
+Run as pre-registered (4681bc1) with the memory selected on the tuning span and committed before
+the run (f90f9b8: 90 days). Reports: `output/gate_shots_{sens,test}.json`.
+
+| | test decade | sensitivity decade |
+|---|---|---|
+| RPS, production → arm | 0.19813 → 0.19763 | 0.19516 → 0.19516 |
+| gate 1 | **FAIL:** −0.00050 [−0.00126, +0.00025], **P 0.901** (bar 0.95). By season [−0.00100, +0.00001], 6/10 | P 0.517, 3/10 |
+| gate 2: gap to bet365 Friday | pass: +0.00364 against +0.00414 | +0.00188 against +0.00188 |
+| gate 3 | FAIL, BH p 0.158 | |
+| gate 4 | pass, sensitivity P 0.517 | |
+| log loss (reported) | −0.00125, P 0.844 | +0.00003, P 0.456 |
+
+RPS delta by season:
+
+| | 06-07 | 07-08 | 08-09 | 09-10 | 10-11 | 11-12 | 12-13 | 13-14 | 14-15 | 15-16 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sensitivity | 0 | +0.00031 | +0.00001 | 0 | 0 | −0.00004 | −0.00004 | −0.00036 | +0.00002 | +0.00009 |
+
+| | 16-17 | 17-18 | 18-19 | 19-20 | 20-21 | 21-22 | 22-23 | 23-24 | 24-25 | 25-26 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| test | 0 | −0.00118 | +0.00028 | +0.00038 | −0.00182 | +0.00082 | −0.00109 | −0.00025 | −0.00111 | −0.00107 |
+
+- **The first season of each decade is production exactly,** because the weight needs a season of
+  resolved forecasts. On the sensitivity decade the fitted weight also stayed at 0 through 2009-11.
+
+### Verdict
+
+**Rejected.** Production stays `dc+sot-form`. The arm stays registered.
+
+### What it says
+
+- **The short-memory channel is real on the test decade, and too weak for the instrument.**
+  - −0.00050 is the largest RPS gain an independent arm has shown against `dc+sot-form`, larger
+    than xG's −0.0004 against plain Dixon-Coles in Arm 4.
+  - Seven of nine free seasons favour it, and the market gap narrows by 0.0005.
+  - It is under the four-gate minimum detectable effect of 0.0007-0.00095 (2026-11-17), so P 0.901
+    is about what an effect this size returns.
+- **On 2006-16 it does nothing.** The pool rarely finds a use for the channel, which suggests the
+  gain is a feature of the modern decade rather than a stable property.
+
+### Prediction scoring
+
+| prediction | outcome |
+|---|---|
+| test-decade RPS −0.0002 | **wrong in size:** −0.00050, two and a half times larger |
+| about 15% to pass gate 1 | **direction right:** it failed, at P 0.901 |
+| the 2013-14 shots break does not hurt | **held:** 2013-14 is the sensitivity decade's best season, −0.00036 |
+
+### Re-entry
+
+- **Two open threads, neither re-testable on these decades:**
+  - the memory sat on the grid's short edge (90 days) on the tuning span;
+  - the channel was strongest on the test decade.
+- A shorter memory, or a fixed weight in place of the online one, would be a new candidate chosen
+  after both decades were seen.
+- **The live ledger cannot test this arm as built.**
+  - Its weight is fitted from its own earlier forecasts within a walk. Every live freeze starts
+    each arm from empty state (`live.py:156`, the 2026-12-14 fix), so live the weight is always 0
+    and the arm freezes an exact copy of production.
+  - A live test needs a **fixed** weight, for example the test walk's final 0.27. That is a new
+    specification, and adopting it is the owner's call.
+
+**Pool weight (from the report's `blend` field; it is labelled `weight_on_gbm` because the
+summary code is shared):**
+
+| | test decade | tuning span |
+|---|---|---|
+| mean | **0.30** | about 0.16 among weighted barriers |
+| max | 0.62 | 0.24 |
+| final | 0.27 | |
+| barriers with weight above 0.05 | 91% | |
+
+The pool leaned on the channel far more in the modern decade than on the tuning span.
