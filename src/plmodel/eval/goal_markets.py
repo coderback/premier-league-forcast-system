@@ -61,22 +61,35 @@ class GoalWalk:
     grids: np.ndarray            # (N, G+1, G+1): home goals by away goals
 
 
-def walk_grids(arm: str, matches: pd.DataFrame, splits, cfg: Config) -> GoalWalk:
+def walk_grids(arm: str, matches: pd.DataFrame, splits, cfg: Config, *,
+               tiers: pd.DataFrame | None = None) -> GoalWalk:
     """Walk one arm and keep its scoreline grid for every test row, not just the 1X2 collapse.
 
     The arm's own forecaster runs exactly as in a compare walk; the grid is then rebuilt from the
     fit it left in its state, and checked against the probabilities the arm returned, so the goal
     markets scored here are provably the same forecast the gates judged.
+
+    ``tiers`` is the multi-division frame the arms in ``ARMS_NEEDING_TIERS`` read, as `run_arm`
+    takes it: truncated at every barrier by the splitter's own ``training_frame``, never around it.
     """
-    from plmodel.eval.compare import _REGISTRY, ArmContext, ArmSpec, build_pool
+    from plmodel.eval.backtest import training_frame
+    from plmodel.eval.compare import _REGISTRY, ARMS_NEEDING_TIERS, ArmContext, ArmSpec, build_pool
 
     spec = ArmSpec.parse(arm)
+    if tiers is None and spec.forecaster in ARMS_NEEDING_TIERS:
+        raise GoalMarketError(
+            f"arm {arm!r} reads divisions beyond the prediction division; pass its multi-division "
+            "history as `tiers`"
+        )
     state: dict = {"matches": matches}
     blocks = []
     for split in splits:
         test, train = split.test(matches), split.train(matches)
-        probs = np.asarray(_REGISTRY[spec.forecaster](ArmContext(split, test, train, cfg, state)),
-                           dtype=float)
+        tier_rows = None if tiers is None else training_frame(tiers, split.barrier)
+        probs = np.asarray(
+            _REGISTRY[spec.forecaster](ArmContext(split, test, train, cfg, state, tier_rows)),
+            dtype=float,
+        )
         grid = _grid_from_state(arm, state, test, train, cfg)
         drift = float(np.abs(collapse_three_class(grid) - probs).max()) if len(test) else 0.0
         if drift > cfg.goal_markets.consistency_tolerance:

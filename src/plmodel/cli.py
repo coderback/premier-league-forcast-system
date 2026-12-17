@@ -306,14 +306,18 @@ def cmd_goals(args: argparse.Namespace) -> int:
     from plmodel.eval.goal_markets import GoalMarketError, score_goal_markets, walk_grids
 
     cfg = load_config(args.config)
-    _, matches = _load_corpus(cfg)
+    corpus, matches = _load_corpus(cfg)
     span = cfg.backtest.sensitivity_span if args.sensitivity else cfg.backtest.test_span
     if args.first_season or args.last_season:
         span = SeasonSpan(args.first_season or span.first_season,
                           args.last_season or span.last_season)
     splits = _build_splits(cfg, matches, span=span)
+    # As in `pl compare`: only arms that read other divisions get them, truncated per barrier.
+    from plmodel.eval.compare import ARMS_NEEDING_TIERS
+
+    tiers = corpus[corpus["played"]] if args.arm in ARMS_NEEDING_TIERS else None
     try:
-        walk = walk_grids(args.arm, matches, splits, cfg)
+        walk = walk_grids(args.arm, matches, splits, cfg, tiers=tiers)
     except GoalMarketError as exc:
         print(str(exc), file=sys.stderr)
         return 2

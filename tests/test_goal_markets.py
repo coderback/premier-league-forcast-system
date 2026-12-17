@@ -9,8 +9,8 @@ import pytest
 from plmodel.config import load_config
 from plmodel.eval import metrics
 from plmodel.eval.goal_markets import (
-    GoalMarketError, GoalWalk, _ordinal_rps, climatology, score_goal_markets,
-    two_way_probabilities, walk_grids,
+    GoalMarketError, GoalWalk, _ordinal_rps, climatology, collapse_three_class,
+    score_goal_markets, two_way_probabilities, walk_grids,
 )
 from plmodel.model.scoreline import scoreline_matrix
 
@@ -117,3 +117,60 @@ def test_an_arm_without_a_scoreline_distribution_is_refused(cfg) -> None:
     matches = _league()
     with pytest.raises(GoalMarketError, match="does not leave"):
         walk_grids("uniform", matches, walk_forward(matches, min_train_matches=8), cfg)
+
+
+# --- arms that read more than one division ---------------------------------------------------------
+
+def _tiers(n_rounds: int = 12) -> pd.DataFrame:
+    """The E0 league above, plus an E1 a day later that shares one club with it, so the two link."""
+    rng = np.random.default_rng(9)
+    clubs = ["Leeds", "Hull", "Stoke", "Everton"]
+    rows = []
+    for d in range(n_rounds):
+        day = pd.Timestamp("2024-08-02") + pd.Timedelta(days=7 * d)
+        for k in range(2):
+            h, a = clubs[(d + 2 * k) % 4], clubs[(d + 2 * k + 1) % 4]
+            hg, ag = int(rng.poisson(1.3)), int(rng.poisson(1.0))
+            rows.append({"date": day, "season": "2024-25", "division": "E1", "home_team": h,
+                         "away_team": a, "home_goals": float(hg), "away_goals": float(ag),
+                         "result": "H" if hg > ag else ("D" if hg == ag else "A")})
+    return pd.concat([_league(n_rounds), pd.DataFrame(rows)]).sort_values(
+        "date", kind="stable").reset_index(drop=True)
+
+
+def test_a_multi_division_arm_without_its_history_is_refused_cleanly(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+
+    matches = _league()
+    with pytest.raises(GoalMarketError, match="beyond the prediction division"):
+        walk_grids("dc-tiers", matches, walk_forward(matches, min_train_matches=8), cfg)
+
+
+def test_a_multi_division_arm_is_scored_on_the_forecast_compare_makes(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+    from plmodel.eval.compare import ArmSpec, run_arm
+
+    matches, tiers = _league(), _tiers()
+    splits = walk_forward(matches, min_train_matches=8)
+    walk = walk_grids("dc-tiers", matches, splits, cfg, tiers=tiers)
+    probs, _ = run_arm(ArmSpec.parse("dc-tiers"), matches, splits, cfg, tiers=tiers)
+    np.testing.assert_allclose(collapse_three_class(walk.grids), probs, atol=1e-9)
+    alone = walk_grids("dixon-coles", matches, splits, cfg)
+    assert not np.allclose(walk.grids, alone.grids)          # the second division reached the fit
+
+
+def test_lower_division_results_after_the_barrier_cannot_reach_the_grids(cfg) -> None:
+    from plmodel.eval.backtest import walk_forward
+
+    matches, tiers = _league(), _tiers()
+    splits = walk_forward(matches, min_train_matches=8)
+    # Rewrite every E1 result on or after the FIRST barrier. The first barrier's forecasts must not
+    # move; later ones must, or the rewrite reached nothing and the check proves nothing.
+    later = tiers.copy()
+    future = (later["division"] == "E1") & (later["date"] >= splits[0].barrier)
+    later.loc[future, ["home_goals", "away_goals", "result"]] = [9.0, 0.0, "H"]
+    first = walk_grids("dc-tiers", matches, splits, cfg, tiers=tiers)
+    second = walk_grids("dc-tiers", matches, splits, cfg, tiers=later)
+    n = len(splits[0].test(matches))
+    np.testing.assert_array_equal(first.grids[:n], second.grids[:n])
+    assert not np.allclose(first.grids[n:], second.grids[n:])

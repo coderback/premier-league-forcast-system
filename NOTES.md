@@ -10686,3 +10686,35 @@ enough to keep the interval open.
   - the closing-price market model is accepted and live;
   - the market's draw rate, a slow level and home advantage, the short-memory shots channel, and
     this prior are each rejected or stopped.
+
+---
+
+## 2026-12-17 — FIX: `pl goals` scores the multi-division arms
+
+`pl goals --arm dc-tiers` crashed with the arm's own refusal ("needs multi-division history"),
+because `walk_grids` built each context without the lower divisions. The arms in
+`ARMS_NEEDING_TIERS` (`dc-tiers`, `dc-tiers3`, `dc+sot-form+e1`) could therefore never have their
+goal markets measured.
+
+**The fix:**
+- `walk_grids` takes `tiers` and truncates it at every barrier with `training_frame`, as `run_arm`
+  does.
+- `cmd_goals` passes the played corpus for those arms only, as `pl compare` does.
+- Without `tiers`, such an arm is now refused with a `GoalMarketError` rather than a traceback.
+
+**Tests, each failing on the old source:**
+- the clean refusal;
+- the grids collapse to `run_arm`'s forecast to 1e-9, and differ from E0 alone;
+- rewriting E1 results from the first barrier on leaves that barrier's grids bit-identical and
+  moves the later ones.
+
+**Smoke run, 2024-25 only.** No forecast changed, and this is not an evaluation:
+
+| arm | total-goals RPS | climatology |
+|---|---|---|
+| `dc-tiers` | 0.14199 | 0.14252 |
+| `dc-tiers3` | 0.14196 | 0.14252 |
+| `dc+sot-form+e1` | 0.1423 | 0.14252 |
+| `dc+sot-form` | 0.1423 | 0.14252 |
+
+All three multi-division arms pass the built-in grid-against-forecast check.
