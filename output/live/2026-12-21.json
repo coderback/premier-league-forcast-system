@@ -1,0 +1,92 @@
+{
+  "barrier": "2026-12-21",
+  "frozen_at": "2026-12-18T17:16:29.677163+00:00",
+  "division": "E0",
+  "n_fixtures": 1,
+  "n_train_matches": 12854,
+  "n_excluded_same_day": 0,
+  "n_pending_before_barrier": 9,
+  "train_last_date": "2026-12-14",
+  "staleness_check": {
+    "checked": true,
+    "corpus_last_result": "2026-12-14",
+    "source_last_result": "2026-12-14",
+    "summary": "source has results through 2026-12-14, corpus through 2026-12-14 - current"
+  },
+  "arms": [
+    "dc+sot-form",
+    "odds-ratings-ou-close",
+    "dixon-coles",
+    "home-rate",
+    "uniform"
+  ],
+  "tracks": {
+    "dc+sot-form": "independent",
+    "odds-ratings-ou-close": "market-informed",
+    "dixon-coles": "independent",
+    "home-rate": "independent",
+    "uniform": "independent"
+  },
+  "arm_errors": {},
+  "acceptance_rule": "Accept a candidate change iff ALL FOUR:\n  (1) its paired-bootstrap RPS delta vs baseline on the TEST pool is favourable\n      (95% CI excludes 0, OR P(better) >= 0.95), AND\n  (2) its delta vs the Shin de-vigged FRIDAY market (odds.gate_benchmark, priced when the\n      model forecasts) on the odds-covered subset does not degrade (where the market covers\n      no match, this gate is NOT EVALUABLE: not a failure, but not a pass either, so the arm\n      cannot be accepted on that run). An arm\n      that reads the forecast match's own pre-close prices is gated against the CLOSING\n      market (odds.informed_gate_benchmark) instead, because its input cannot be its\n      yardstick. The closing market is reported for every arm, AND\n  (3) it survives Benjamini-Hochberg across its own pre-registered family of arms, at\n      backtest.fdr_alpha, on the Diebold-Mariano p-values, AND\n  (4) the SENSITIVITY span does not contradict it: P(better) there >= 0.5.\n      A single-span run therefore cannot accept anything.\nAn accepted variant earns a hyperparameter retune BEFORE production wiring.\nTWO TRACKS. An arm is INDEPENDENT (goals, shots, dates and other match facts only) or\nMARKET-INFORMED (it reads any bookmaker price). Production is always the best independent\narm. A market-informed arm must beat independent production under these same four gates, is\nalways reported under its track's name, and never becomes production.",
+  "fixtures": [
+    {
+      "date": "2026-12-21",
+      "home_team": "Chelsea",
+      "away_team": "Aston Villa",
+      "forecasts": {
+        "dc+sot-form": [
+          0.4340658341342186,
+          0.24982957763560815,
+          0.31610458823017346
+        ],
+        "odds-ratings-ou-close": [
+          0.49853970207712806,
+          0.2258999119614185,
+          0.27556038596145344
+        ],
+        "dixon-coles": [
+          0.47758876304632436,
+          0.24269576605545104,
+          0.2797154708982247
+        ],
+        "home-rate": [
+          0.4558892173642446,
+          0.2560292515948343,
+          0.2880815310409211
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            2.0,
+            3.8,
+            3.4
+          ],
+          "probs": [
+            0.47884336529240645,
+            0.24532475105184398,
+            0.2758318836557496
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            1.97,
+            3.78,
+            3.4
+          ],
+          "probs": [
+            0.48306531447313655,
+            0.2439348385324885,
+            0.2729998469943751
+          ]
+        }
+      }
+    }
+  ]
+}
