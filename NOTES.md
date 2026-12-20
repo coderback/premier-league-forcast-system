@@ -10718,3 +10718,41 @@ goal markets measured.
 | `dc+sot-form` | 0.1423 | 0.14252 |
 
 All three multi-division arms pass the built-in grid-against-forecast check.
+
+---
+
+## 2026-12-20 — LEDGER: Hull v Tottenham was witnessed, and the 12-14 December round is scored
+
+**Settled.** Football-data's `Time` column gives Hull v Tottenham a 20:00 kickoff on Monday 14
+December. The push that carried its freeze went up at 17:10 UTC, so **the forecast is witnessed**.
+This closes the open question in the 2026-12-14 ledger entry. The other nine fixtures of the round
+kicked off between Saturday 15:00 and Sunday 19:00, before the push, and stay unwitnessed.
+
+**Witnessed ledger to date: 26 of 46 scored fixtures**, all except 2026-12-01, 2026-12-02,
+2026-12-03, Chelsea v Liverpool (2026-12-05), 2026-12-12 and 2026-12-13.
+
+**The round.** Production 0.2051 against bet365's Friday line at 0.2038 over the ten fixtures. It
+was worse than the line by 0.013 in total: Hull's 2-0 win gained 0.247, and the other nine lost 0.260,
+0.110 of it on Coventry 0-6 Aston Villa.
+
+**The ledger after 46** (production minus bet365 RPS per match; negative means production is ahead):
+
+| fixtures | n | production | bet365 | difference (SE) | z |
+|---|---|---|---|---|---|
+| all | 46 | 0.2033 | 0.2175 | −0.0142 (0.0103) | −1.4 |
+| witnessed | 26 | 0.2211 | 0.2535 | −0.0324 (0.0153) | −2.1 |
+| Hull's matches | 5 | 0.3076 | 0.4490 | −0.1414 (0.0405) | −3.5 |
+| all without Hull | 41 | 0.1906 | 0.1893 | +0.0013 (0.0077) | +0.2 |
+| witnessed without Hull | 22 | 0.1976 | 0.2044 | −0.0068 (0.0099) | −0.7 |
+
+**How to read it.** The whole lead is Hull: 0.707 RPS from five matches, against 0.653 in total.
+Without them production is level with the line. The witnessed rows look stronger than the full ledger
+because four of Hull's five matches are among them, so that z of −2.1 is the same Hull effect and not
+separate evidence. Hull was picked out after seeing the results, so its own z is descriptive only.
+
+The 2026-12-14 diagnostic found that home sides rated this way by production and not by the line won
+15% of the time over twenty seasons. Hull won this one. One result does not change that finding, and
+nothing else changes: no arm, no setting, no file in `output/live` edited.
+
+The 19-21 December round was frozen and pushed on Friday 18 December, with the push at 17:16:46 UTC,
+the day before its first kickoff.
