@@ -1,0 +1,440 @@
+{
+  "barrier": "2026-12-26",
+  "frozen_at": "2026-12-24T17:16:50.118051+00:00",
+  "division": "E0",
+  "n_fixtures": 7,
+  "n_train_matches": 12864,
+  "n_excluded_same_day": 0,
+  "n_pending_before_barrier": 0,
+  "train_last_date": "2026-12-21",
+  "staleness_check": {
+    "checked": true,
+    "corpus_last_result": "2026-12-21",
+    "source_last_result": "2026-12-21",
+    "summary": "source has results through 2026-12-21, corpus through 2026-12-21 - current"
+  },
+  "arms": [
+    "dc+sot-form",
+    "odds-ratings-ou-close",
+    "dixon-coles",
+    "home-rate",
+    "uniform"
+  ],
+  "tracks": {
+    "dc+sot-form": "independent",
+    "odds-ratings-ou-close": "market-informed",
+    "dixon-coles": "independent",
+    "home-rate": "independent",
+    "uniform": "independent"
+  },
+  "arm_errors": {},
+  "acceptance_rule": "Accept a candidate change iff ALL FOUR:\n  (1) its paired-bootstrap RPS delta vs baseline on the TEST pool is favourable\n      (95% CI excludes 0, OR P(better) >= 0.95), AND\n  (2) its delta vs the Shin de-vigged FRIDAY market (odds.gate_benchmark, priced when the\n      model forecasts) on the odds-covered subset does not degrade (where the market covers\n      no match, this gate is NOT EVALUABLE: not a failure, but not a pass either, so the arm\n      cannot be accepted on that run). An arm\n      that reads the forecast match's own pre-close prices is gated against the CLOSING\n      market (odds.informed_gate_benchmark) instead, because its input cannot be its\n      yardstick. The closing market is reported for every arm, AND\n  (3) it survives Benjamini-Hochberg across its own pre-registered family of arms, at\n      backtest.fdr_alpha, on the Diebold-Mariano p-values, AND\n  (4) the SENSITIVITY span does not contradict it: P(better) there >= 0.5.\n      A single-span run therefore cannot accept anything.\nAn accepted variant earns a hyperparameter retune BEFORE production wiring.\nTWO TRACKS. An arm is INDEPENDENT (goals, shots, dates and other match facts only) or\nMARKET-INFORMED (it reads any bookmaker price). Production is always the best independent\narm. A market-informed arm must beat independent production under these same four gates, is\nalways reported under its track's name, and never becomes production.",
+  "fixtures": [
+    {
+      "date": "2026-12-26",
+      "home_team": "Aston Villa",
+      "away_team": "Leeds",
+      "forecasts": {
+        "dc+sot-form": [
+          0.48077647599253315,
+          0.25602544736568467,
+          0.26319807664178224
+        ],
+        "odds-ratings-ou-close": [
+          0.4033244483502094,
+          0.2577938676066041,
+          0.33888168404318647
+        ],
+        "dixon-coles": [
+          0.4907073648690534,
+          0.25338260407210106,
+          0.2559100310588456
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            2.15,
+            3.5,
+            3.25
+          ],
+          "probs": [
+            0.4440018072514588,
+            0.2671725459992998,
+            0.2888256467492414
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            2.16,
+            3.45,
+            3.2
+          ],
+          "probs": [
+            0.43947122958776297,
+            0.26912866613394276,
+            0.29140010427829427
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Everton",
+      "away_team": "Sunderland",
+      "forecasts": {
+        "dc+sot-form": [
+          0.41971162885232033,
+          0.31408616546687784,
+          0.26620220568080183
+        ],
+        "odds-ratings-ou-close": [
+          0.4975691373412601,
+          0.264476759157695,
+          0.23795410350104496
+        ],
+        "dixon-coles": [
+          0.4161618764359067,
+          0.31361116502902003,
+          0.2702269585350732
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            1.85,
+            3.5,
+            4.33
+          ],
+          "probs": [
+            0.518847035738404,
+            0.26755422727619244,
+            0.21359873698540346
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            1.85,
+            3.43,
+            4.3
+          ],
+          "probs": [
+            0.5160718480607083,
+            0.2709620683784074,
+            0.2129660835608843
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Fulham",
+      "away_team": "Brighton",
+      "forecasts": {
+        "dc+sot-form": [
+          0.2939096801770778,
+          0.2769491578183443,
+          0.4291411620045779
+        ],
+        "odds-ratings-ou-close": [
+          0.2798463746196256,
+          0.25145972455935467,
+          0.46869390082101975
+        ],
+        "dixon-coles": [
+          0.31902130911848736,
+          0.2780363941822786,
+          0.40294229669923415
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            3.9,
+            3.7,
+            1.91
+          ],
+          "probs": [
+            0.24081896143770165,
+            0.2545002277891874,
+            0.504680810773111
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            3.88,
+            3.62,
+            1.88
+          ],
+          "probs": [
+            0.23734079559541552,
+            0.2555363270620848,
+            0.5071228773424998
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Hull",
+      "away_team": "Liverpool",
+      "forecasts": {
+        "dc+sot-form": [
+          0.3420272052718049,
+          0.28742360146292006,
+          0.3705491932652749
+        ],
+        "odds-ratings-ou-close": [
+          0.12721539922541608,
+          0.1757332982955792,
+          0.6970513024790046
+        ],
+        "dixon-coles": [
+          0.3178394272638929,
+          0.2849566852709435,
+          0.39720388746516366
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            5.5,
+            4.5,
+            1.57
+          ],
+          "probs": [
+            0.16983494186378695,
+            0.20979508420011728,
+            0.6203699739360957
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            5.44,
+            4.42,
+            1.52
+          ],
+          "probs": [
+            0.16405548407040185,
+            0.20566654611884336,
+            0.6302779698107548
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Ipswich",
+      "away_team": "Brentford",
+      "forecasts": {
+        "dc+sot-form": [
+          0.23272872903554312,
+          0.2343372324560736,
+          0.5329340385083831
+        ],
+        "odds-ratings-ou-close": [
+          0.23409475304085234,
+          0.22515813496334697,
+          0.5407471119958007
+        ],
+        "dixon-coles": [
+          0.17754700662441644,
+          0.21129170777870665,
+          0.6111612855968769
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            4.75,
+            4.1,
+            1.65
+          ],
+          "probs": [
+            0.192490025345505,
+            0.22532492833348966,
+            0.5821850463210053
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            4.47,
+            4.08,
+            1.68
+          ],
+          "probs": [
+            0.20441584626578693,
+            0.22543471821832112,
+            0.5701494355158919
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Newcastle",
+      "away_team": "Man City",
+      "forecasts": {
+        "dc+sot-form": [
+          0.25188813290392736,
+          0.24109062509729648,
+          0.5070212419987761
+        ],
+        "odds-ratings-ou-close": [
+          0.2309732512782114,
+          0.21352196660886277,
+          0.5555047821129258
+        ],
+        "dixon-coles": [
+          0.23994006704263013,
+          0.23643161945952368,
+          0.5236283134978461
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            3.9,
+            3.9,
+            1.85
+          ],
+          "probs": [
+            0.23985737661093523,
+            0.23985737661093523,
+            0.5202852467781296
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            3.72,
+            3.94,
+            1.84
+          ],
+          "probs": [
+            0.24816427711626213,
+            0.2334122161359843,
+            0.5184235067477535
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "home_team": "Tottenham",
+      "away_team": "Bournemouth",
+      "forecasts": {
+        "dc+sot-form": [
+          0.43099429266158473,
+          0.25465028241475324,
+          0.3143554249236621
+        ],
+        "odds-ratings-ou-close": [
+          0.42677774329903073,
+          0.248453067401462,
+          0.32476918929950727
+        ],
+        "dixon-coles": [
+          0.46711529609929653,
+          0.24869238988882547,
+          0.28419231401187806
+        ],
+        "home-rate": [
+          0.4560012437810945,
+          0.25598569651741293,
+          0.28801305970149255
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            2.25,
+            3.6,
+            3.0
+          ],
+          "probs": [
+            0.4246638960371245,
+            0.26027818402763997,
+            0.31505791993523546
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            2.22,
+            3.5,
+            3.02
+          ],
+          "probs": [
+            0.426464149402842,
+            0.2644466426898359,
+            0.309089207907322
+          ]
+        }
+      }
+    }
+  ]
+}
