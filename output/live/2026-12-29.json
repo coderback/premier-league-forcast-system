@@ -1,0 +1,208 @@
+{
+  "barrier": "2026-12-29",
+  "frozen_at": "2026-12-29T17:15:52.466841+00:00",
+  "division": "E0",
+  "n_fixtures": 3,
+  "n_train_matches": 12874,
+  "n_excluded_same_day": 0,
+  "n_pending_before_barrier": 0,
+  "train_last_date": "2026-12-27",
+  "staleness_check": {
+    "checked": true,
+    "corpus_last_result": "2026-12-27",
+    "source_last_result": "2026-12-27",
+    "summary": "source has results through 2026-12-27, corpus through 2026-12-27 - current"
+  },
+  "arms": [
+    "dc+sot-form",
+    "odds-ratings-ou-close",
+    "dixon-coles",
+    "home-rate",
+    "uniform"
+  ],
+  "tracks": {
+    "dc+sot-form": "independent",
+    "odds-ratings-ou-close": "market-informed",
+    "dixon-coles": "independent",
+    "home-rate": "independent",
+    "uniform": "independent"
+  },
+  "arm_errors": {},
+  "acceptance_rule": "Accept a candidate change iff ALL FOUR:\n  (1) its paired-bootstrap RPS delta vs baseline on the TEST pool is favourable\n      (95% CI excludes 0, OR P(better) >= 0.95), AND\n  (2) its delta vs the Shin de-vigged FRIDAY market (odds.gate_benchmark, priced when the\n      model forecasts) on the odds-covered subset does not degrade (where the market covers\n      no match, this gate is NOT EVALUABLE: not a failure, but not a pass either, so the arm\n      cannot be accepted on that run). An arm\n      that reads the forecast match's own pre-close prices is gated against the CLOSING\n      market (odds.informed_gate_benchmark) instead, because its input cannot be its\n      yardstick. The closing market is reported for every arm, AND\n  (3) it survives Benjamini-Hochberg across its own pre-registered family of arms, at\n      backtest.fdr_alpha, on the Diebold-Mariano p-values, AND\n  (4) the SENSITIVITY span does not contradict it: P(better) there >= 0.5.\n      A single-span run therefore cannot accept anything.\nAn accepted variant earns a hyperparameter retune BEFORE production wiring.\nTWO TRACKS. An arm is INDEPENDENT (goals, shots, dates and other match facts only) or\nMARKET-INFORMED (it reads any bookmaker price). Production is always the best independent\narm. A market-informed arm must beat independent production under these same four gates, is\nalways reported under its track's name, and never becomes production.",
+  "fixtures": [
+    {
+      "date": "2026-12-29",
+      "home_team": "Everton",
+      "away_team": "Man City",
+      "forecasts": {
+        "dc+sot-form": [
+          0.21000764903135627,
+          0.26022708778908454,
+          0.5297652631795591
+        ],
+        "odds-ratings-ou-close": [
+          0.22362387836625777,
+          0.22358298859848,
+          0.5527931330352622
+        ],
+        "dixon-coles": [
+          0.16759233338501742,
+          0.2385325167703628,
+          0.5938751498446198
+        ],
+        "home-rate": [
+          0.4558800683548237,
+          0.2560198850396147,
+          0.2881000466055616
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            5.0,
+            4.33,
+            1.57
+          ],
+          "probs": [
+            0.17996726464684143,
+            0.2103351987740629,
+            0.6096975365790958
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            5.04,
+            4.24,
+            1.59
+          ],
+          "probs": [
+            0.17977529107746787,
+            0.2165661139054758,
+            0.6036585950170562
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-29",
+      "home_team": "Hull",
+      "away_team": "Leeds",
+      "forecasts": {
+        "dc+sot-form": [
+          0.47320276762508084,
+          0.289202339182026,
+          0.23759489319289331
+        ],
+        "odds-ratings-ou-close": [
+          0.22163480660773907,
+          0.2538286716342679,
+          0.524536521757993
+        ],
+        "dixon-coles": [
+          0.49108937346134596,
+          0.284882927343932,
+          0.22402769919472215
+        ],
+        "home-rate": [
+          0.4558800683548237,
+          0.2560198850396147,
+          0.2881000466055616
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            4.75,
+            3.6,
+            1.8
+          ],
+          "probs": [
+            0.19740553913346298,
+            0.26389263120970124,
+            0.5387018296568359
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            4.56,
+            3.54,
+            1.79
+          ],
+          "probs": [
+            0.2011608551533023,
+            0.26334904320389263,
+            0.535490101642805
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-12-29",
+      "home_team": "Tottenham",
+      "away_team": "Brighton",
+      "forecasts": {
+        "dc+sot-form": [
+          0.3505562863871797,
+          0.2630460914874724,
+          0.38639762212534784
+        ],
+        "odds-ratings-ou-close": [
+          0.36309275788918816,
+          0.24825229025615383,
+          0.38865495185465804
+        ],
+        "dixon-coles": [
+          0.38133536330134304,
+          0.26155418881737025,
+          0.3571104478812867
+        ],
+        "home-rate": [
+          0.4558800683548237,
+          0.2560198850396147,
+          0.2881000466055616
+        ],
+        "uniform": [
+          0.3333333333333333,
+          0.3333333333333333,
+          0.3333333333333333
+        ]
+      },
+      "market_at_freeze": {
+        "bet365": {
+          "odds": [
+            3.2,
+            3.4,
+            2.25
+          ],
+          "probs": [
+            0.29595093695862956,
+            0.27780443816072636,
+            0.4262446248806441
+          ]
+        },
+        "avg_preclose": {
+          "odds": [
+            3.14,
+            3.41,
+            2.23
+          ],
+          "probs": [
+            0.2989276940400342,
+            0.2740929914243846,
+            0.4269793145355812
+          ]
+        }
+      }
+    }
+  ]
+}
